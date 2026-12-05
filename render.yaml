@@ -1,0 +1,28 @@
+# Render deployment — free tier (750 hrs/month, sleeps after 15 min idle)
+# Deploy: New Web Service → point at this repo, Render reads this file.
+services:
+  - type: web
+    name: pasang3d-backend
+    runtime: python
+    plan: free
+    rootDir: .
+    buildCommand: "python3 -c \"import http.server; print('stdlib ok, no build needed')\""
+    startCommand: "python3 -c \"import backend.server as s; s.main()\""
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.6"
+      - key: PASANG3D_BACKEND_HOST
+        value: 0.0.0.0
+      - key: PASANG3D_BACKEND_PORT
+        value: 10000
+      # Optional — app runs fully in offline cache mode without these:
+      - key: VISION_API_KEY
+        sync: false
+      - key: VISION_MODEL
+        value: ilmu-mini-v3.3
+      - key: HI3D_ACCESS_KEY
+        sync: false
+      - key: HI3D_SECRET_KEY
+        sync: false
+      - key: HI3D_MOCK
+        value: "1"
