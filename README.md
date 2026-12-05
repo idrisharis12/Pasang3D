@@ -1,119 +1,152 @@
-# ATOX x TAMAPUSC Malaysia AI Hackathon 2026
+<div align="center">
 
-> **Build for Malaysia. Create for the world.**
+<img src="web/public/assets/logo-512.png" alt="Pasang3D logo" width="120" />
 
-Team workspace, AI MVP codebase, ideation docs, and collaborator task tracker for the **ATOX x TAMAPUSC Malaysia AI Hackathon 2026**, co-presented by **ATOX**, **TAMAPUSC** (Technological Association Malaysia – APU Student Chapter), **Watcha**, and **Hi3D**.
+# Pasang3D — RepairManual 3D
 
-## Event Schedule & Venue
+**Snap a broken appliance part or paper manual → interactive trilingual 3D exploded guide + 1-click printable .STL.**
 
-| Milestone / Session | Date & Time (MYT, UTC+8) | Format / Location |
-| :--- | :--- | :--- |
-| **Registration Deadline** | **Thu, 3 Dec 2026 · 12:00 noon** | Online ([luma.com/jaj86dvg](https://luma.com/jaj86dvg)) |
-| Online Introduction | Fri, 4 Dec 2026 · 13:00–14:00 | Online *(overview, tracks, rules & submissions; no matching inside this hour)* |
-| Day 1: Opening, Keynotes, **Hi3D Creator Workshop** & Build | Sat, 5 Dec 2026 · 09:00–18:00 | **Audi 6, Asia Pacific University (APU), Kuala Lumpur** *(Hi3D Workshop: `13:30–14:30`; no overnight campus access confirmed)* |
-| Day 2: Build & **Dual Project Submission Cutoff** | Sun, 6 Dec 2026 · 08:30–**12:00 noon** | Audi 6, APU KL · **Both Attrax + Feishu forms due 12:00 noon** |
-| Judging Round, Top 10 Pitches & Awards | Sun, 6 Dec 2026 · 13:00–17:30 | `13:00–15:00` Visiting judges · `15:00–16:30` Top 10 (3m pitch + 3m Q&A) · `16:30–17:30` Awards |
+Understand the repair. See every part. Follow every step.
 
-- **Scale & Logistics:** Target 200 participants · 3–5 per team · Drinking water provided on site *(meals, transport, and API tokens are self-arranged)*
-- **Official Handbook:** [docs/PARTICIPANT_HANDBOOK.md](docs/PARTICIPANT_HANDBOOK.md) · [Raw PDF](docs/reference/ATOX-TAMAPUSC-Participant-Handbook.pdf) · [Main Agenda Doc](https://docs.google.com/document/d/1gdzHdx1LuvddelqEd7FVu29qkW9z7x24krnm5eU38zw)
-- **Briefing & Venue Docs:** [Online Briefing Slides (PDF)](docs/reference/Online%20Briefing.pdf) · [APU Campus Logistics (PDF)](docs/reference/APU%20Logistics.pdf) · [Online Briefing Recording (MP4)](docs/reference/ATOX%20x%20WATCHA%20x%20TAMAPUSC%20AI%20Hackathon%20Build%20for%20Malaysia-20261204_130430-Meeting%20Recording.mp4)
+**EN · BM · 中文** — zero language barrier for Malaysian households.
 
-## Quick Official Links & Submission Portals
+**LIVE DEMO: https://web-nine-hazel-10.vercel.app**
 
-- **Claim Free Hi3D Pro + Bonus Credits (All 4 Members):** Sign up at [hi3d.ai](https://www.hi3d.ai/) -> enter exact sign-up email on [Hi3D Membership Registration Sheet](https://docs.google.com/spreadsheets/d/14Boldzg-b_-3WaQraamrI3HzvkxkphMhNy8SHVYdUJU/edit?usp=sharing)
-- **Download Hi3D Agent (Win / Mac Apple Silicon / Mac Intel):** [hi3d.ai/hi3d-agent](https://www.hi3d.ai/hi3d-agent)
-- **Submission #1 (Required by Sun 6 Dec, 12:00 noon):** [Attrax Demo Submission Portal](https://portfolio.attrax.ai/tamapusc)
-- **Submission #2 (Required by Sun 6 Dec, 12:00 noon):** [Project & PPT Submission Form (Feishu)](https://wcndia7nxaeh.feishu.cn/share/base/form/shrcn2Pf29vzhdVW7FlA7ErT3Zg)
+Built for the **ATOX x TAMAPUSC Malaysia AI Hackathon 2026** (Hi3D Special Track × Inclusive Services × Climate Resilience) · Apexelerate-validated **85/100** originality
 
-## Judging Rubric & RM 5,000 Cash Prize Pool
+</div>
 
-- **Scoring Weights (100%):** **Local Need & Potential Impact (30%)** · Innovation & Creativity (20%) · AI Integration (20%) · Prototype Execution (20%) · Presentation & Pitch (10%). *(Must distinguish measured results from expected benefits and disclose AI tools/prior work.)*
-- **Prizes (RM 5,000 across 7 Awards — Placement + Special Awards Stack on One Project!):**
-  - *Overall Placements (RM 3,000, mutually exclusive):* Grand Prize **RM 1,500** · First Runner-up **RM 1,000** · Second Runner-up **RM 500**
-  - *Special Awards (RM 2,000, combinable with placements):* **Hi3D Special Award (RM 500)** · Best MVP (**RM 500**) · Best Social Impact (**RM 500**) · Most Promising Innovation (**RM 500**)
+---
 
-## Selected Competition Track
+## The Problem
 
-> **Locked Track:** **Hi3D Special Track | Imagine Beyond 3D (Special Award Available)** — *AI 3D creation for interactive entertainment, digital art, product design, and creative storytelling.*
->
-> **Priority #1 Active Build (`Pasang3D / RepairManual 3D` — `85/100` Apexelerate):** [Issue #15 — Master Roadmap](https://github.com/idrisharis12/ATOC-x-TAMAPUSC-Malaysia-AI-Hackathon/issues/15) · Individual Tasks: [#16 `@idrisharis12`](https://github.com/idrisharis12/ATOC-x-TAMAPUSC-Malaysia-AI-Hackathon/issues/16) · [#17 `@NurNabihahMirza`](https://github.com/idrisharis12/ATOC-x-TAMAPUSC-Malaysia-AI-Hackathon/issues/17) · [#18 `@Nexoxeus`](https://github.com/idrisharis12/ATOC-x-TAMAPUSC-Malaysia-AI-Hackathon/issues/18) · [#19 `@effahanifkrz`](https://github.com/idrisharis12/ATOC-x-TAMAPUSC-Malaysia-AI-Hackathon/issues/19)
->
-> **Full Shortlist & Stretch Queue (`#2 RuangCetak AI` -> `#3 BanjirSim 3D`):** [docs/DECIDED_IDEAS_APEXELERATE.md](docs/DECIDED_IDEAS_APEXELERATE.md)
+Across Malaysia and ASEAN, households discard or shelve RM 89–145 appliances and flat-pack furniture for 7–14 days because a **RM 1.60–2.40 plastic clip snaps** — and OEM service centers only sell full assemblies. Flat 2D paper manuals can't convey 3D joint orientation (45° dovetail ribs, cam-lock arrows), and Malaysia's multilingual households (BM/EN/中文) face a language barrier on top.
 
-<details>
-<summary>All 7 Official Event Tracks</summary>
+## Two Flows, One Engine
 
-1. **Hi3D Special Track | Imagine Beyond 3D** *(Selected · Special Award Available)* — AI 3D creation for interactive entertainment, digital art, product design, and creative storytelling.
-2. **Inclusive Services & Language Accessibility** — Multilingual services, accessible information, and community navigation.
-3. **SMEs & Cross-Border Commerce** — Tools for small businesses, multilingual customer service, and business operations.
-4. **Climate Resilience & Circular Cities** — Climate adaptation, recycling, resource reuse, and building energy efficiency.
-5. **Smart Mobility & Campus Life** — Campus transport, queues, service information, and accessible navigation.
-6. **Education, Skills & Employment** — Learning support, skills portfolios, project experience, and job matching.
-7. **Community Health & Wellbeing** — Non-diagnostic service navigation, wellbeing support, and care coordination.
+### 🎥 Flow 1 — "How do I BUILD it?" (Manual → 3D video)
+- **Scan/photograph the paper manual** (up to 12 pages) → the vision LLM reads parts, hardware and steps → a validated 3D assembly is generated and **plays as an auto-animated step-by-step video**
+- **Or upload the official IKEA PDF** (`/api/manual/extract`) → poppler text-layer extraction of real part numbers & quantities (no OCR) → 3D manual
+- **Record the 3D build to .webm** with one tap (canvas capture + MediaRecorder)
 
-</details>
+### 🔧 Flow 2 — "Something is BROKEN" (Scan → printed fix)
+- Photo / error code / model query (`E-CLIP`, `SF-TILT`, `LACK-CAM`) → **multimodal vision classification** (ILMU, OpenAI-compatible) with a deterministic `<5ms` offline fallback
+- Interactive **3D exploded view** with real joint vectors (dovetail/pin/screw), ghosting, live part labels, tap-to-select
+- **1-click watertight binary .STL export** of the broken part — slicer-ready for OrcaSlicer/Bambu Studio
+- **RM savings breakdown**: DIY filament RM 1.60–2.40 vs local print farm ~RM 8–9 vs OEM RM 89–145 (**98–99% saved**)
 
-See [docs/HANDBOOK_REVAMP_MULTI_PROJECT.md](docs/HANDBOOK_REVAMP_MULTI_PROJECT.md) for the **Handbook-aligned revamp & 2-project portfolio strategy**, [docs/HI3D_TRACK_GUIDE.md](docs/HI3D_TRACK_GUIDE.md) for the Hi3D platform & Open API reference, [docs/HI3D_20_IDEAS_CATALOG.md](docs/HI3D_20_IDEAS_CATALOG.md) for the 20-idea catalog, and [docs/IDEATION.md](docs/IDEATION.md) for community brainstorm notes.
+## Demo-Proof by Design
 
-## Team & Collaborators
+- **Offline-first**: Instant Verified Cache (`<5ms`) runs the full demo with zero keys, zero internet — venue Wi-Fi can't kill the pitch
+- **`HI3D_MOCK=1`**: full Hi3D generate/split simulator with no credits
+- Live vision + Hi3D activate automatically when keys exist in `.env`
 
-| GitHub | Name | Role / Focus | Access Status |
-| :--- | :--- | :--- | :--- |
-| `@idrisharis12` | Blakie (Idris Haris) | Overall Lead · Full-Stack & 3D Exploded-View Integration | Active (`admin`) |
-| `@NurNabihahMirza` | Nur Nabihah Mirza | Backend Engineering · Vision API & Hi3D Splitting Pipeline | Active (`write`) |
-| `@Nexoxeus` | Nurul Haidah | Frontend UI/UX Implementation · Business Model & Pitch Lead | Active (`write`) |
-| `@effahanifkrz` | Effa Hanif (Hani) | Product UI/UX Designer · Feature Ideation & User Research | Active (`write`) |
+## Verified Malaysian Demo Cases
 
-## Quick Start (Run `Pasang3D` Locally)
+| Case | Error Code | Fix Cost | OEM Cost | Saved |
+|---|---|---|---|---|
+| Panasonic NR-BL307 fridge door shelf clip | `E-CLIP` | RM 1.60 (6.4g) | RM 145 | **99%** |
+| Khind SF1682 stand fan tilt knuckle | `SF-TILT` | RM 2.40 (11.2g) | RM 129 | **98%** |
+| IKEA LACK shelf corner brace | `LACK-CAM` | RM 1.90 (8.5g) | RM 89 | **98%** |
+| **IKEA BILLY bookcase — 14-step full manual** | `BILLY-14` | RM 0.90 (shelf pins) | RM 45 | **98%** |
+
+## Tech Stack
+
+**Frontend:** React 18 · TypeScript · Vite · Tailwind (warm minimalist moodboard palette) · Three.js (OrbitControls, GLTFLoader) · jsQR (camera QR deep links) · custom binary STL serializer · canvas→.webm recorder
+
+**Backend:** Zero-dependency Python 3.10+ stdlib HTTP server · Hi3D Open API client (image-to-3D, mesh splitting w/ mechanical joints, 1h-expiring-URL local cache, background jobs) · multimodal repair analyzer · poppler PDF manual extractor · bygga-style AI manual scanner (page-read → plan-merge → geometric validation → one repair round)
+
+**Data:** IKEA manual collector (`scripts/extract_ikea_manual.py`) + ALEX drawer unit hardware reference (9 parts, 123 pieces, exact article codes) · trilingual session manifest
+
+**AI:** ILMU vision (OpenAI-compatible, default) for classification & manual reading · Hi3D for 3D generation & splitting — both optional, both with offline fallbacks
+
+## Quick Start
 
 ```bash
-# 1. Copy environment template (optional: works offline in Instant Verified Cache mode without keys)
+# 1. Optional: configure keys (works fully offline without any)
 cp .env.example .env
 
-# 2. Start zero-dependency Python backend (port 8765 — Nabihah #17 workspace: backend/)
+# 2. Start the zero-dependency Python backend (port 8765)
 python3 backend/server.py
 
-# 3. In a second terminal, start the React + Three.js 3D Exploded-View app (port 5173)
+# 3. In a second terminal, start the React + Three.js app (port 5173)
 cd web
 npm install
 npm run dev
 ```
 
-- **Run all backend & CLI unit tests:** `python3 -m unittest discover -s tests -v`
-- **Backend API contract (for frontend integration):** [docs/BACKEND_API.md](docs/BACKEND_API.md) · try it with no keys or credits: `HI3D_MOCK=1 python3 backend/server.py`
-- **Production frontend build check:** `cd web && npm run build`
+- **All backend & CLI tests:** `python3 -m unittest discover -s tests -v` (37 tests)
+- **Browser e2e suite:** `cd web && node scripts/e2e_smoke.mjs` (3 STL downloads byte-verified, trilingual switch, step nav, auto-play, 0 console errors)
+- **Production build:** `cd web && npm run build`
 
-## Core Hackathon Deliverables
+### API Endpoints
 
-- [ ] **Functional AI MVP** — Working prototype with demonstrable AI/agent core solving a real Malaysian problem
-- [ ] **Source Code & Setup Docs** — Reproducible repository, environment template (`.env.example`), and run instructions
-- [ ] **Pitch Deck & Commercial Viability** — Problem framing, system architecture, user validation, and business case
-- [ ] **Live Demo Flow** — End-to-end rehearsed demonstration with resilient offline/cached fallback
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | service + mode status |
+| `GET` | `/api/repairs` | cached trilingual repair sessions |
+| `POST` | `/api/analyze-repair` | photo/error-code/text → repair session (vision + offline fallback) |
+| `POST` | `/api/manual/extract` | assembly PDF → real part numbers & quantities |
+| `POST` | `/api/manual/scan` | manual page photos → AI-generated 3D guide session |
+| `POST` | `/api/hi3d/generate` · `/api/hi3d/split` | background Hi3D jobs (cached fallback) |
+| `GET` | `/api/jobs/<id>` · `/api/repairs/<id>/assets` | job status & cached 3D assets |
 
-## Task Assignment & Workflow
+Full reference: [docs/BACKEND_API.md](docs/BACKEND_API.md)
 
-1. **Ideation & Strategy:** Review [docs/IDEATION.md](docs/IDEATION.md) to lock the target track and MVP concept.
-2. **Task Board:** See [docs/TASKS.md](docs/TASKS.md) for the live phase-by-phase breakdown and sprint status.
-3. **GitHub Issues (UI):** Open **Issues -> New Issue -> Task Assignment** to assign deliverables with phase, workstream, and priority labels.
-4. **CLI Task Manager (`scripts/manage_tasks.py`):** Zero-dependency Python CLI for checking collaborator/invite state, creating & assigning tasks, and syncing pending assignees once collaborators accept their GitHub invitations:
+## Team
 
-```bash
-export GITHUB_TOKEN="<your_github_token>"
+| Member | Role |
+|---|---|
+| **Idris Haris** ([@idrisharis12](https://github.com/idrisharis12)) | Overall Lead · Full-Stack & 3D Exploded-View Engine |
+| **Nur Nabihah Mirza** ([@NurNabihahMirza](https://github.com/NurNabihahMirza)) | Backend · Vision Analyzer & Hi3D Splitting Pipeline |
+| **Nurul Haidah** ([@Nexoxeus](https://github.com/Nexoxeus)) | Frontend UI/UX · Business Model & Pitch |
+| **Effa Hanif** ([@effahanifkrz](https://github.com/effahanifkrz)) | Product Design · User Research |
 
-# Check active collaborators, pending invites, milestones, and open tasks
-python3 scripts/manage_tasks.py status
+---
 
-# Create and assign a task (handles both active collaborators and pending invites safely)
-python3 scripts/manage_tasks.py create \
-  --title "Define problem statement and track" \
-  --assignee NurNabihahMirza \
-  --priority P1 \
-  --area pitch-docs \
-  --milestone 1 \
-  --body "Align on problem statement, target users, and judging criteria."
+## Hackathon Admin (ATOX × TAMAPUSC 2026)
 
-# Once pending collaborators accept their invites, attach native GitHub assignees
-python3 scripts/manage_tasks.py sync-invites
-```
+<details>
+<summary>Event schedule, submission portals, rubric & task workflow</summary>
 
-5. **Contribution Rules:** Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening branches or pull requests.
+### Event Schedule & Venue
+
+| Milestone / Session | Date & Time (MYT, UTC+8) | Format / Location |
+| :--- | :--- | :--- |
+| **Registration Deadline** | **Thu, 3 Dec 2026 · 12:00 noon** | Online ([luma.com/jaj86dvg](https://luma.com/jaj86dvg)) |
+| Online Introduction | Fri, 4 Dec 2026 · 13:00–14:00 | Online |
+| Day 1: Opening, Keynotes, **Hi3D Creator Workshop** & Build | Sat, 5 Dec 2026 · 09:00–18:00 | **Audi 6, APU, Kuala Lumpur** (Hi3D Workshop 13:30–14:30) |
+| Day 2: Build & **Dual Submission Cutoff** | Sun, 6 Dec 2026 · 08:30–**12:00 noon** | Audi 6, APU KL |
+| Judging, Top 10 Pitches & Awards | Sun, 6 Dec 2026 · 13:00–17:30 | 3m pitch + 3m Q&A · Awards 16:30 |
+
+- **Official Handbook:** [docs/PARTICIPANT_HANDBOOK.md](docs/PARTICIPANT_HANDBOOK.md) · [PDF](docs/reference/ATOX-TAMAPUSC-Participant-Handbook.pdf)
+- **Briefing & Venue Docs:** [Online Briefing Slides](docs/reference/Online%20Briefing.pdf) · [APU Logistics](docs/reference/APU%20Logistics.pdf) · [Briefing Recording (MP4)](docs/reference/)
+
+### Quick Official Links
+
+- **Claim Free Hi3D Pro + Bonus Credits (all 4 members):** [hi3d.ai](https://www.hi3d.ai/) → email on [Hi3D Membership Registration Sheet](https://docs.google.com/spreadsheets/d/14Boldzg-b_-3WaQraamrI3HzvkxkphMhNy8SHVYdUJU)
+- **Submission #1 (due Sun 6 Dec 12:00):** [Attrax Demo Portal](https://portfolio.attrax.ai/tamapusc)
+- **Submission #2 (due Sun 6 Dec 12:00):** [Feishu Project & PPT Form](https://wcndia7nxaeh.feishu.cn/share/base/form/shrcn2Pf29vzhdVW7FlA7ErT3Zg)
+
+### Judging Rubric (RM 5,000 pool)
+
+**Local Need & Impact (30%)** · Innovation (20%) · AI Integration (20%) · Prototype Execution (20%) · Pitch (10%). Placements: RM 1,500 / 1,000 / 500 + special awards (Hi3D, Best MVP, Social Impact, Most Promising — RM 500 each, stackable).
+
+### Task Assignment & Workflow
+
+1. **Ideation & strategy:** [docs/IDEATION.md](docs/IDEATION.md) · [Decided shortlist](docs/DECIDED_IDEAS_APEXELERATE.md)
+2. **Task board:** [docs/TASKS.md](docs/TASKS.md) · GitHub Issues #15–#19
+3. **CLI task manager:** `python3 scripts/manage_tasks.py status` (see README history)
+4. **Contribution rules:** [CONTRIBUTING.md](CONTRIBUTING.md)
+
+</details>
+
+---
+
+<div align="center">
+
+**Pasang3D** · Understand the repair. See every part. Follow every step.
+
+*Built with ♥ in Kuala Lumpur for the ATOX × TAMAPUSC Malaysia AI Hackathon 2026*
+
+</div>
