@@ -628,11 +628,18 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
         desiredFocus.copy(panelGuide.focusCenter);
 
         const slidePulse = (elapsedSec * 0.55) % 1;
-        const smoothSlide = slidePulse < 0.72 ? (slidePulse / 0.72) : 1;
+        const smoothSlide = slidePulse < 0.72 ? slidePulse / 0.72 : 1;
         for (const a of panelGuide.arrowOffsets) {
           a.arrow.position
             .copy(a.basePos)
             .addScaledVector(a.insertDir, smoothSlide * (panelGuide.slideDist * 0.65));
+        }
+        if (panelGuide.movingBoard) {
+          const baseDist = Math.max(0.22, pct * panelGuide.slideDist);
+          const remainingDist = baseDist * (1 - smoothSlide * 0.78);
+          panelGuide.movingBoard.mesh.position
+            .copy(panelGuide.movingBoard.seatedPos)
+            .addScaledVector(panelGuide.movingBoard.insertDir, -remainingDist);
         }
       }
 

@@ -366,6 +366,12 @@ export interface PanelGuideSpec {
   insertDir: THREE.Vector3;
   /** World-unit travel distance for the smooth slide-in animation */
   slideDist: number;
+  /** Optional realistic moving board overlay (used when GLB merges a panel into the frame, e.g. Step 5 Left Side) */
+  movingBoard?: {
+    mesh: THREE.Object3D;
+    seatedPos: THREE.Vector3;
+    insertDir: THREE.Vector3;
+  };
   /** Bold green arrows showing where the panel slides in */
   arrowGroup: THREE.Group;
   arrowOffsets: Array<{ arrow: THREE.Group; basePos: THREE.Vector3; insertDir: THREE.Vector3 }>;
@@ -439,43 +445,70 @@ export function buildPanelGuideForStep(
   }
 
   if (partId === "billy-bottom-panel" || partId === "billy-plinth-rail") {
-    // Step 3: Bottom panel + plinth sliding straight UP (+Y) into frame base
-    const insertDir = new THREE.Vector3(0, 1, 0);
-    const slideDist = 0.45;
-    addSlideArrow(new THREE.Vector3(cx - w * 0.25, min.y + 0.06, cz + d * 0.2), insertDir, slideDist);
-    addSlideArrow(new THREE.Vector3(cx + w * 0.25, min.y + 0.06, cz + d * 0.2), insertDir, slideDist);
+    // Step 3: Bottom panel + plinth sliding cleanly IN from the front (-Z) above the floor!
+    const insertDir = new THREE.Vector3(0, 0, -1);
+    const slideDist = 0.56;
+    const botY = min.y + h * 0.06;
+    addSlideArrow(new THREE.Vector3(cx - w * 0.24, botY, max.z), insertDir, slideDist);
+    addSlideArrow(new THREE.Vector3(cx + w * 0.24, botY, max.z), insertDir, slideDist);
     return {
       activeRoles: ["bottom"],
       insertDir,
       slideDist,
       arrowGroup,
       arrowOffsets,
-      focusCenter: new THREE.Vector3(cx, min.y + h * 0.18, cz),
-      recommendedCameraPos: new THREE.Vector3(cx + 2.2, min.y + 0.75, cz + 2.9),
+      focusCenter: new THREE.Vector3(cx, min.y + h * 0.28, cz + 0.1),
+      recommendedCameraPos: new THREE.Vector3(cx + 2.3, min.y + 1.05, max.z + 3.0),
       simpleHint: {
-        en: "Attach bottom board onto wooden dowels →",
-        ms: "Pasang papan bawah pada pin kayu →",
-        zh: "将底板对准木销装入框架底部 →",
+        en: "Slide bottom board & plinth straight into base →",
+        ms: "Luncurkan papan bawah terus ke tapak rangka →",
+        zh: "将底板与踢脚板水平推入框架底部 →",
       },
     };
   }
 
   if (partId === "billy-left-side") {
-    // Step 5: Left Side Panel pressed inward (+X) onto dowels
+    // Step 5: Left Side Panel pressed inward (+X) onto wooden dowels!
+    // Add a crisp highlighted oak Left Side Panel overlay so grandma literally watches
+    // the full side board glide straight onto the left edge of the bookcase.
     const insertDir = new THREE.Vector3(1, 0, 0);
-    const slideDist = 0.48;
-    const ys = [min.y + h * 0.22, cy, max.y - h * 0.2];
+    const slideDist = 0.52;
+    const boardThickness = Math.max(0.045, w * 0.048);
+    const leftBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(boardThickness, h * 0.99, d * 0.98),
+      new THREE.MeshStandardMaterial({
+        color: 0xd2b48c,
+        emissive: 0x9a5b3d,
+        emissiveIntensity: 0.16,
+        roughness: 0.55,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 0.92,
+      })
+    );
+    leftBoard.castShadow = true;
+    leftBoard.receiveShadow = true;
+    const seatedPos = new THREE.Vector3(min.x - boardThickness * 0.15, cy, cz);
+    leftBoard.position.copy(seatedPos).addScaledVector(insertDir, -slideDist);
+    arrowGroup.add(leftBoard);
+
+    const ys = [min.y + h * 0.2, cy, max.y - h * 0.2];
     for (const y of ys) {
-      addSlideArrow(new THREE.Vector3(min.x, y, cz), insertDir, slideDist);
+      addSlideArrow(new THREE.Vector3(min.x, y, cz), insertDir, slideDist + 0.12);
     }
     return {
       activeRoles: [],
       insertDir,
       slideDist,
+      movingBoard: {
+        mesh: leftBoard,
+        seatedPos,
+        insertDir,
+      },
       arrowGroup,
       arrowOffsets,
-      focusCenter: new THREE.Vector3(min.x, cy, cz),
-      recommendedCameraPos: new THREE.Vector3(min.x - 2.2, cy + 0.45, cz + 2.9),
+      focusCenter: new THREE.Vector3(min.x + w * 0.15, cy, cz),
+      recommendedCameraPos: new THREE.Vector3(min.x - 2.4, cy + 0.5, cz + 2.9),
       simpleHint: {
         en: "Press Left Side Panel straight onto dowels →",
         ms: "Tekan Panel Sisi Kiri rapat pada pin kayu →",
