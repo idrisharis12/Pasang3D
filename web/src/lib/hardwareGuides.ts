@@ -345,6 +345,173 @@ export function isBillyHardwarePart(partId: string): boolean {
 }
 
 /**
+ * Real semantic role of each of the 13 split meshes inside `hi3d-billy-split.glb`
+ * (verified directly from each mesh's quantized bounding box).
+ */
+export type BillyGlbRole = "frame" | "bottom" | "backboard" | "shelf";
+
+export function classifyBillyGlbMesh(meshIndex: number): BillyGlbRole {
+  if (meshIndex === 10) return "frame";
+  if (meshIndex === 12) return "bottom";
+  if (meshIndex === 0 || meshIndex === 5 || meshIndex === 6 || meshIndex === 7 || meshIndex === 9 || meshIndex === 11) {
+    return "backboard";
+  }
+  return "shelf"; // 1, 2, 3, 4, 8
+}
+
+export interface PanelGuideSpec {
+  /** Which Hi3D GLB mesh roles should animate sliding into place for this panel step */
+  activeRoles: BillyGlbRole[];
+  /** Unit world direction FROM hovering position INTO seated position */
+  insertDir: THREE.Vector3;
+  /** World-unit travel distance for the smooth slide-in animation */
+  slideDist: number;
+  /** Bold green arrows showing where the panel slides in */
+  arrowGroup: THREE.Group;
+  arrowOffsets: Array<{ arrow: THREE.Group; basePos: THREE.Vector3; insertDir: THREE.Vector3 }>;
+  focusCenter: THREE.Vector3;
+  recommendedCameraPos: THREE.Vector3;
+  simpleHint: Record<LanguageCode, string>;
+}
+
+/**
+ * Builds grandma-clear 3D directional arrow guides + camera framing for BILLY wooden
+ * panel/board assembly steps (Steps 3, 5, 7, 14) so the whole bookcase stays centered
+ * and the active panel slides unmistakably INTO its slot.
+ */
+export function buildPanelGuideForStep(
+  sessionId: string,
+  partId: string,
+  overallBox: THREE.Box3
+): PanelGuideSpec | null {
+  if (sessionId !== "ikea-billy-bookcase") return null;
+
+  const min = overallBox.min;
+  const max = overallBox.max;
+  const w = Math.max(0.6, max.x - min.x);
+  const h = Math.max(1.2, max.y - min.y);
+  const d = Math.max(0.25, max.z - min.z);
+  const cx = (min.x + max.x) * 0.5;
+  const cy = (min.y + max.y) * 0.5;
+  const cz = (min.z + max.z) * 0.5;
+
+  const arrowGroup = new THREE.Group();
+  const arrowOffsets: Array<{ arrow: THREE.Group; basePos: THREE.Vector3; insertDir: THREE.Vector3 }> = [];
+
+  const addSlideArrow = (targetPos: THREE.Vector3, insertDir: THREE.Vector3, dist: number) => {
+    const dir = insertDir.clone().normalize();
+    // Glowing target slot ring on the bookcase
+    const { group: marker } = buildTargetHoleMarker(targetPos, dir);
+    arrowGroup.add(marker);
+    // Dotted guide track into the slot
+    arrowGroup.add(buildGuideTrack(targetPos, dir, dist));
+    // Bold emerald pushing arrow
+    const arrow = buildBoldInsertionArrow(0.36, 0x16a34a);
+    orientAlongDir(arrow, dir);
+    const basePos = targetPos.clone().addScaledVector(dir, -dist);
+    arrow.position.copy(basePos);
+    arrowGroup.add(arrow);
+    arrowOffsets.push({ arrow, basePos, insertDir: dir });
+  };
+
+  if (partId === "billy-backboard") {
+    // Step 7: Full Folded Backboard Panel sliding straight forward (+Z) into rear groove!
+    const insertDir = new THREE.Vector3(0, 0, 1);
+    const slideDist = 0.58;
+    const ys = [min.y + h * 0.25, cy, max.y - h * 0.22];
+    for (const y of ys) {
+      addSlideArrow(new THREE.Vector3(cx, y, min.z), insertDir, slideDist);
+    }
+    return {
+      activeRoles: ["backboard"],
+      insertDir,
+      slideDist,
+      arrowGroup,
+      arrowOffsets,
+      focusCenter: new THREE.Vector3(cx, cy, min.z - 0.15),
+      recommendedCameraPos: new THREE.Vector3(cx + 2.1, cy + 0.75, min.z - 2.9),
+      simpleHint: {
+        en: "Slide flat back panel straight into rear groove →",
+        ms: "Luncurkan panel belakang terus ke alur belakang →",
+        zh: "将折叠背板沿后槽水平推入贴合 →",
+      },
+    };
+  }
+
+  if (partId === "billy-bottom-panel" || partId === "billy-plinth-rail") {
+    // Step 3: Bottom panel + plinth sliding straight UP (+Y) into frame base
+    const insertDir = new THREE.Vector3(0, 1, 0);
+    const slideDist = 0.45;
+    addSlideArrow(new THREE.Vector3(cx - w * 0.25, min.y + 0.06, cz + d * 0.2), insertDir, slideDist);
+    addSlideArrow(new THREE.Vector3(cx + w * 0.25, min.y + 0.06, cz + d * 0.2), insertDir, slideDist);
+    return {
+      activeRoles: ["bottom"],
+      insertDir,
+      slideDist,
+      arrowGroup,
+      arrowOffsets,
+      focusCenter: new THREE.Vector3(cx, min.y + h * 0.18, cz),
+      recommendedCameraPos: new THREE.Vector3(cx + 2.2, min.y + 0.75, cz + 2.9),
+      simpleHint: {
+        en: "Attach bottom board onto wooden dowels →",
+        ms: "Pasang papan bawah pada pin kayu →",
+        zh: "将底板对准木销装入框架底部 →",
+      },
+    };
+  }
+
+  if (partId === "billy-left-side") {
+    // Step 5: Left Side Panel pressed inward (+X) onto dowels
+    const insertDir = new THREE.Vector3(1, 0, 0);
+    const slideDist = 0.48;
+    const ys = [min.y + h * 0.22, cy, max.y - h * 0.2];
+    for (const y of ys) {
+      addSlideArrow(new THREE.Vector3(min.x, y, cz), insertDir, slideDist);
+    }
+    return {
+      activeRoles: [],
+      insertDir,
+      slideDist,
+      arrowGroup,
+      arrowOffsets,
+      focusCenter: new THREE.Vector3(min.x, cy, cz),
+      recommendedCameraPos: new THREE.Vector3(min.x - 2.2, cy + 0.45, cz + 2.9),
+      simpleHint: {
+        en: "Press Left Side Panel straight onto dowels →",
+        ms: "Tekan Panel Sisi Kiri rapat pada pin kayu →",
+        zh: "将左侧立板水平压紧对准木销 →",
+      },
+    };
+  }
+
+  if (partId === "billy-adjustable-shelves") {
+    // Step 14: Adjustable Oak Shelves sliding straight IN (-Z) onto shelf pins!
+    const insertDir = new THREE.Vector3(0, 0, -1);
+    const slideDist = 0.48;
+    const ys = [min.y + h * 0.34, cy, max.y - h * 0.3];
+    for (const y of ys) {
+      addSlideArrow(new THREE.Vector3(cx, y, max.z), insertDir, slideDist);
+    }
+    return {
+      activeRoles: ["shelf"],
+      insertDir,
+      slideDist,
+      arrowGroup,
+      arrowOffsets,
+      focusCenter: new THREE.Vector3(cx, cy, max.z),
+      recommendedCameraPos: new THREE.Vector3(cx + 2.1, cy + 0.45, max.z + 3.0),
+      simpleHint: {
+        en: "Slide oak shelves straight onto support pins →",
+        ms: "Luncurkan rak oak terus ke atas pin sokongan →",
+        zh: "将可调橡木层板推入并平放于支撑销上 →",
+      },
+    };
+  }
+
+  return null;
+}
+
+/**
  * Builds realistic 3D pins + glowing target holes + animated insertion arrows
  * dynamically anchored to the loaded bookcase's exact bounding box (works for BOTH
  * the Hi3D 4K oak split GLB AND the procedural Simple 3D bookcase!).

@@ -11,7 +11,11 @@ import { buildProceduralAssembly } from "../lib/proceduralAssemblies";
 import {
   buildBoldInsertionArrow,
   buildHardwareGuideForStep,
+  buildPanelGuideForStep,
+  classifyBillyGlbMesh,
+  type BillyGlbRole,
   type HardwareGuideBundle,
+  type PanelGuideSpec,
 } from "../lib/hardwareGuides";
 import { exportObjectToBinarySTL, triggerBinaryDownload } from "../lib/stlExport";
 import { UI_COPY } from "../lib/i18n";
@@ -40,6 +44,8 @@ interface PartEntry {
   explodeVec: [number, number, number];
   introducedAtStep?: number;
   isHi3d: boolean;
+  rootScale: number;
+  glbRole?: BillyGlbRole;
   meshes: THREE.Mesh[];
   originalOpacity: Map<THREE.Material, number>;
 }
@@ -104,6 +110,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
   const floatingLabelRef = useRef<HTMLDivElement | null>(null);
   const assemblyBoxRef = useRef<THREE.Box3 | null>(null);
   const hardwareGuideRef = useRef<HardwareGuideBundle | null>(null);
+  const panelGuideRef = useRef<PanelGuideSpec | null>(null);
   const desiredCamPosRef = useRef<THREE.Vector3 | null>(null);
   const refreshHardwareGuideRef = useRef<((partId: string) => void) | null>(null);
 
@@ -213,6 +220,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
     const rebuildHardwareGuide = (targetPartId: string) => {
       hardwareGuideHolder.clear();
       hardwareGuideRef.current = null;
+      panelGuideRef.current = null;
       const box = assemblyBoxRef.current;
       if (!box) {
         setSimpleHint(null);
@@ -226,14 +234,19 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
         if (bundle.recommendedCameraPos) {
           desiredCamPosRef.current = bundle.recommendedCameraPos.clone();
         }
-      } else {
-        setSimpleHint(null);
-        // For backboard step 7, gently show back 3/4 view; otherwise return to front 3/4
-        if (session.id === "ikea-billy-bookcase" && targetPartId === "billy-backboard") {
-          desiredCamPosRef.current = new THREE.Vector3(1.9, 1.3, -3.4);
-        } else if (session.id === "ikea-billy-bookcase") {
-          desiredCamPosRef.current = new THREE.Vector3(...DEFAULT_CAMERA_POS);
-        }
+        return;
+      }
+      const panelSpec = buildPanelGuideForStep(session.id, targetPartId, box);
+      if (panelSpec) {
+        hardwareGuideHolder.add(panelSpec.arrowGroup);
+        panelGuideRef.current = panelSpec;
+        setSimpleHint(panelSpec.simpleHint);
+        desiredCamPosRef.current = panelSpec.recommendedCameraPos.clone();
+        return;
+      }
+      setSimpleHint(null);
+      if (session.id === "ikea-billy-bookcase") {
+        desiredCamPosRef.current = new THREE.Vector3(...DEFAULT_CAMERA_POS);
       }
     };
     refreshHardwareGuideRef.current = rebuildHardwareGuide;
@@ -345,6 +358,10 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
               [overallCenter.x, overallCenter.y, overallCenter.z]
             );
 
+        const activeRootScale = isHi3dGlb ? rootObj.scale.x || 1 : 1;
+        const glbRole =
+          isHi3dGlb && session.id === "ikea-billy-bookcase" ? classifyBillyGlbMesh(idx) : undefined;
+
         partsMap.set(partId, {
           partId,
           object: child,
@@ -352,6 +369,8 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           explodeVec,
           introducedAtStep: isHi3dGlb ? idx + 1 : spec?.introducedAtStep,
           isHi3d: isHi3dGlb,
+          rootScale: activeRootScale,
+          glbRole,
           meshes,
           originalOpacity,
         });
@@ -477,16 +496,26 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
       const activeId = activePartRef.current;
       const stepNum = stepNumRef.current;
       const hwBundle = hardwareGuideRef.current;
+      const panelGuide = panelGuideRef.current;
       const hasHwGuide = hwBundle !== null;
+      const hasPanelGuide = panelGuide !== null;
 
       let foundActive = false;
 
       partsMap.forEach((entry) => {
-        const isActive = !hasHwGuide && entry.partId === activeId;
-        // On hardware-pin steps, keep the oak bookcase frame calmly assembled so
-        // every realistic pin & glowing target hole sits flush on the exact wood surface!
+        const isBillyGlb = entry.isHi3d && entry.glbRole !== undefined;
+        const isPanelGuideActiveMesh =
+          hasPanelGuide &&
+          ((isBillyGlb && panelGuide.activeRoles.includes(entry.glbRole!)) ||
+            (!isBillyGlb && entry.partId === activeId));
+        const isActive = (!hasHwGuide && !hasPanelGuide && entry.partId === activeId) || isPanelGuideActiveMesh;
+
+        // Always keep the Hi3D oak bookcase solidly visible in frame on BILLY steps
+        // so grandma never sees a floating disconnected strip over an empty grid!
         const hiddenByFutureStep =
           !hasHwGuide &&
+          !hasPanelGuide &&
+          !isBillyGlb &&
           entry.introducedAtStep !== undefined &&
           entry.introducedAtStep > stepNum &&
           !isActive;
@@ -496,9 +525,41 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
 
         if (!isVisible) return;
 
-        const effectivePct = hasHwGuide ? 0 : pct;
-        const [ox, oy, oz] = computePartOffset(entry.explodeVec, effectivePct, 1.35);
-        targetVec.set(entry.restPos.x + ox, entry.restPos.y + oy, entry.restPos.z + oz);
+        let wx = 0;
+        let wy = 0;
+        let wz = 0;
+
+        if (hasHwGuide) {
+          // Hardware pin steps: keep oak bookcase boards seated so pins hit exact wood holes
+          wx = 0;
+          wy = 0;
+          wz = 0;
+        } else if (hasPanelGuide) {
+          if (isPanelGuideActiveMesh) {
+            // Slide ONLY the active panel group cleanly along -insertDir (stays tightly framed!)
+            const baseDist = Math.max(0.22, pct * panelGuide.slideDist);
+            const glideWave = 0.5 + 0.5 * Math.sin(elapsedSec * 2.4);
+            const animatedDist = baseDist * (0.45 + 0.55 * glideWave);
+            wx = -panelGuide.insertDir.x * animatedDist;
+            wy = -panelGuide.insertDir.y * animatedDist;
+            wz = -panelGuide.insertDir.z * animatedDist;
+          } else {
+            wx = 0;
+            wy = 0;
+            wz = 0;
+          }
+        } else {
+          // General exploded view: safe world-space offset (divided by rootScale below!)
+          const maxWorldSpread = entry.isHi3d ? 0.65 : 1.35;
+          [wx, wy, wz] = computePartOffset(entry.explodeVec, pct, maxWorldSpread);
+        }
+
+        const invScale = 1 / (entry.rootScale || 1);
+        targetVec.set(
+          entry.restPos.x + wx * invScale,
+          entry.restPos.y + wy * invScale,
+          entry.restPos.z + wz * invScale
+        );
         entry.object.position.lerp(targetVec, 0.14);
 
         for (const mesh of entry.meshes) {
@@ -513,8 +574,8 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
                 std.emissive.setHex(0x9a5b3d);
                 std.emissiveIntensity = entry.isHi3d ? 0.16 : 0.22;
               }
-            } else if (entry.isHi3d || hasHwGuide) {
-              // Keep assembled Hi3D wood bookcase solid & crisp behind the realistic 3D pins
+            } else if (entry.isHi3d || hasHwGuide || hasPanelGuide) {
+              // Keep assembled Hi3D oak wood bookcase solid & crisp
               std.opacity = baseOp;
               std.transparent = baseOp < 0.99;
               if (std.emissive) {
@@ -532,16 +593,16 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           }
         }
 
-        if (isActive) {
+        if (isActive && !hasPanelGuide) {
           foundActive = true;
           tempBox.setFromObject(entry.object);
           tempBox.getCenter(partWorldCenter);
           desiredFocus.copy(partWorldCenter);
 
-          // Point bold green insertion arrow FROM the floating board STRAIGHT INTO its resting slot!
-          const curOffset = entry.object.position.clone().sub(entry.restPos);
-          if (curOffset.lengthSq() > 0.002) {
-            restWorldCenter.copy(partWorldCenter).sub(curOffset);
+          // Point bold green insertion arrow FROM the floating part STRAIGHT INTO its resting slot!
+          const curWorldOffset = entry.object.position.clone().sub(entry.restPos).multiplyScalar(entry.rootScale || 1);
+          if (curWorldOffset.lengthSq() > 0.002) {
+            restWorldCenter.copy(partWorldCenter).sub(curWorldOffset);
             insertDirVec.copy(restWorldCenter).sub(partWorldCenter).normalize();
             const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 4.2);
             panelArrow.position
@@ -558,6 +619,22 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           }
         }
       });
+
+      // Animate bold green arrows for BILLY panel-slide steps (Steps 3, 5, 7, 14)
+      if (panelGuide) {
+        panelArrow.visible = false;
+        foundActive = true;
+        partWorldCenter.copy(panelGuide.focusCenter);
+        desiredFocus.copy(panelGuide.focusCenter);
+
+        const slidePulse = (elapsedSec * 0.55) % 1;
+        const smoothSlide = slidePulse < 0.72 ? (slidePulse / 0.72) : 1;
+        for (const a of panelGuide.arrowOffsets) {
+          a.arrow.position
+            .copy(a.basePos)
+            .addScaledVector(a.insertDir, smoothSlide * (panelGuide.slideDist * 0.65));
+        }
+      }
 
       // Animate realistic 3D hardware pins gliding smoothly INTO their glowing target holes
       if (hwBundle) {
