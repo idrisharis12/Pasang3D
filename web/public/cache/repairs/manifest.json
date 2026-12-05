@@ -34,7 +34,11 @@
             "ms": "Rel Dinding Pintu",
             "zh": "门内衬导轨"
           },
-          "explodeVector": [0, 0, -0.9],
+          "explodeVector": [
+            0,
+            0,
+            -0.9
+          ],
           "jointType": "dovetail",
           "color": "#64748b"
         },
@@ -45,7 +49,11 @@
             "ms": "Rak Botol Akrilik",
             "zh": "亚克力瓶架"
           },
-          "explodeVector": [0, 0.95, 0.35],
+          "explodeVector": [
+            0,
+            0.95,
+            0.35
+          ],
           "jointType": "dovetail",
           "color": "#38bdf8"
         },
@@ -56,7 +64,11 @@
             "ms": "Klip Sokongan Kiri",
             "zh": "左侧支撑卡扣"
           },
-          "explodeVector": [-0.85, -0.1, 0.2],
+          "explodeVector": [
+            -0.85,
+            -0.1,
+            0.2
+          ],
           "jointType": "dovetail",
           "color": "#94a3b8"
         },
@@ -67,7 +79,11 @@
             "ms": "Kurungan Kunci Kanan (Bahagian Rosak)",
             "zh": "右侧锁扣支架（损坏部件）"
           },
-          "explodeVector": [0.95, -0.1, 0.25],
+          "explodeVector": [
+            0.95,
+            -0.1,
+            0.25
+          ],
           "jointType": "dovetail",
           "isBrokenTarget": true,
           "stlUrl": "/cache/repairs/panasonic-fridge-shelf-clip/right-locking-bracket.stl",
@@ -80,7 +96,11 @@
             "ms": "Pin Penahan Menegak",
             "zh": "垂直固定销"
           },
-          "explodeVector": [0.95, 0.75, 0.4],
+          "explodeVector": [
+            0.95,
+            0.75,
+            0.4
+          ],
           "jointType": "pin",
           "color": "#eab308"
         }
@@ -179,7 +199,11 @@
             "ms": "Pemegang Motor Atas",
             "zh": "电机外壳支架"
           },
-          "explodeVector": [0, 0.95, 0],
+          "explodeVector": [
+            0,
+            0.95,
+            0
+          ],
           "jointType": "pin",
           "color": "#475569"
         },
@@ -190,7 +214,11 @@
             "ms": "Sendi Ratchet Condong (Bahagian Rosak)",
             "zh": "俯仰棘轮关节（损坏部件）"
           },
-          "explodeVector": [0, 0.1, 0.85],
+          "explodeVector": [
+            0,
+            0.1,
+            0.85
+          ],
           "jointType": "pin",
           "isBrokenTarget": true,
           "stlUrl": "/cache/repairs/khind-fan-neck-joint/tilt-ratchet-knuckle.stl",
@@ -203,7 +231,11 @@
             "ms": "Bolt Paksi M6",
             "zh": "M6 枢轴螺栓"
           },
-          "explodeVector": [-1.0, 0.1, 0],
+          "explodeVector": [
+            -1.0,
+            0.1,
+            0
+          ],
           "jointType": "screw",
           "color": "#cbd5e1"
         },
@@ -214,7 +246,11 @@
             "ms": "Tombol Pengetat Condong",
             "zh": "俯仰锁紧旋钮"
           },
-          "explodeVector": [1.0, 0.1, 0],
+          "explodeVector": [
+            1.0,
+            0.1,
+            0
+          ],
           "jointType": "screw",
           "color": "#0ea5e9"
         },
@@ -225,7 +261,11 @@
             "ms": "Kolar Tiang Kipas",
             "zh": "立柱套筒"
           },
-          "explodeVector": [0, -0.9, 0],
+          "explodeVector": [
+            0,
+            -0.9,
+            0
+          ],
           "jointType": "pin",
           "color": "#64748b"
         }
@@ -311,7 +351,7 @@
         "lack-cam"
       ],
       "cachedMode": true,
-      "splitGlbUrl": "",
+      "splitGlbUrl": "cache/hi3d-ikea/lack-table.glb",
       "summary": {
         "en": "Over-tightened cam lock tears soft particleboard corners; a snap-fit corner L-brace restores full load rigidity.",
         "ms": "Kunci cam yang terlalu ketat merosakkan papan serpai; kurungan L sudut 3D mengembalikan kekuatan asal.",
@@ -325,7 +365,11 @@
             "ms": "Panel Rak Atas",
             "zh": "顶部层板"
           },
-          "explodeVector": [0, 0.9, 0],
+          "explodeVector": [
+            0,
+            0.9,
+            0
+          ],
           "jointType": "pin",
           "color": "#d6b88d"
         },
@@ -336,7 +380,11 @@
             "ms": "Panel Tegak Sisi",
             "zh": "侧立板"
           },
-          "explodeVector": [-0.85, -0.2, 0],
+          "explodeVector": [
+            -0.85,
+            -0.2,
+            0
+          ],
           "jointType": "pin",
           "color": "#c4a373"
         },
@@ -347,7 +395,11 @@
             "ms": "Pin Kayu Penjajaran (x2)",
             "zh": "木定位销（x2）"
           },
-          "explodeVector": [-0.45, 0.45, 0.2],
+          "explodeVector": [
+            -0.45,
+            0.45,
+            0.2
+          ],
           "jointType": "pin",
           "color": "#a16207"
         },
@@ -358,7 +410,11 @@
             "ms": "Roda Kunci Cam Logam",
             "zh": "金属偏心锁轮"
           },
-          "explodeVector": [0.15, 0.2, 0.95],
+          "explodeVector": [
+            0.15,
+            0.2,
+            0.95
+          ],
           "jointType": "screw",
           "color": "#94a3b8"
         },
@@ -369,7 +425,11 @@
             "ms": "Kurungan L Sudut Tetulang (Cetak 3D)",
             "zh": "加强型L形角码（3D打印修复）"
           },
-          "explodeVector": [0.75, -0.55, 0.65],
+          "explodeVector": [
+            0.75,
+            -0.55,
+            0.65
+          ],
           "jointType": "dovetail",
           "isBrokenTarget": true,
           "stlUrl": "/cache/repairs/ikea-lack-cam-bracket/corner-l-brace.stl",
@@ -457,7 +517,7 @@
         "shelf pin"
       ],
       "cachedMode": true,
-      "splitGlbUrl": "",
+      "splitGlbUrl": "cache/hi3d-ikea/billy-bookcase.glb",
       "summary": {
         "en": "Complete 14-step interactive 3D split manual for the IKEA BILLY Bookcase — tap Step 1–14 to assemble layer-by-layer, toggle part visibility, or 3D-print lost 131372 shelf pins.",
         "ms": "Manual 3D interaktif 14 langkah lengkap untuk Rak Buku IKEA BILLY — tekan Langkah 1–14 untuk pasang lapis demi lapis, kawal paparan bahagian, atau cetak 3D pin rak 131372 yang hilang.",
@@ -471,7 +531,11 @@
             "ms": "Panel Bawah Tetap",
             "zh": "底部固定板"
           },
-          "explodeVector": [0, -0.55, 0.2],
+          "explodeVector": [
+            0,
+            -0.55,
+            0.2
+          ],
           "jointType": "pin",
           "color": "#b6936c",
           "partCode": "PANEL-BOT",
@@ -486,7 +550,11 @@
             "ms": "Panel Plinth Bawah",
             "zh": "底部踢脚板"
           },
-          "explodeVector": [0, -0.85, 0.7],
+          "explodeVector": [
+            0,
+            -0.85,
+            0.7
+          ],
           "jointType": "pin",
           "color": "#a37f5a",
           "partCode": "PLINTH",
@@ -501,7 +569,11 @@
             "ms": "Panel Atas Tetap",
             "zh": "顶部固定板"
           },
-          "explodeVector": [0, 0.75, 0.15],
+          "explodeVector": [
+            0,
+            0.75,
+            0.15
+          ],
           "jointType": "pin",
           "color": "#b6936c",
           "partCode": "PANEL-TOP",
@@ -516,7 +588,11 @@
             "ms": "Pin Kayu Dowel (101351)",
             "zh": "木定位销 (101351)"
           },
-          "explodeVector": [0, 0.25, 0.85],
+          "explodeVector": [
+            0,
+            0.25,
+            0.85
+          ],
           "jointType": "pin",
           "color": "#e0b06d",
           "partCode": "101351",
@@ -531,7 +607,11 @@
             "ms": "Panel Sisi Kanan",
             "zh": "右侧立板"
           },
-          "explodeVector": [0.95, 0, 0],
+          "explodeVector": [
+            0.95,
+            0,
+            0
+          ],
           "jointType": "pin",
           "color": "#a37f5a",
           "partCode": "SIDE-R",
@@ -546,7 +626,11 @@
             "ms": "Skru Paksi Cam (118331)",
             "zh": "偏心锁螺杆 (118331)"
           },
-          "explodeVector": [0, 0.1, 0.95],
+          "explodeVector": [
+            0,
+            0.1,
+            0.95
+          ],
           "jointType": "screw",
           "color": "#cbd5e1",
           "partCode": "118331",
@@ -561,7 +645,11 @@
             "ms": "Roda Kunci Cam — Kanan (119081)",
             "zh": "偏心锁轮 — 右侧 (119081)"
           },
-          "explodeVector": [0.55, -0.35, 0.75],
+          "explodeVector": [
+            0.55,
+            -0.35,
+            0.75
+          ],
           "jointType": "screw",
           "color": "#94a3b8",
           "partCode": "119081",
@@ -576,7 +664,11 @@
             "ms": "Panel Sisi Kiri",
             "zh": "左侧立板"
           },
-          "explodeVector": [-0.95, 0, 0],
+          "explodeVector": [
+            -0.95,
+            0,
+            0
+          ],
           "jointType": "pin",
           "color": "#a37f5a",
           "partCode": "SIDE-L",
@@ -591,7 +683,11 @@
             "ms": "Roda Kunci Cam — Kiri (119081)",
             "zh": "偏心锁轮 — 左侧 (119081)"
           },
-          "explodeVector": [-0.55, -0.35, 0.75],
+          "explodeVector": [
+            -0.55,
+            -0.35,
+            0.75
+          ],
           "jointType": "screw",
           "color": "#94a3b8",
           "partCode": "119081",
@@ -606,7 +702,11 @@
             "ms": "Panel Belakang Lipat",
             "zh": "折叠背板"
           },
-          "explodeVector": [0, 0, -1.05],
+          "explodeVector": [
+            0,
+            0,
+            -1.05
+          ],
           "jointType": "dovetail",
           "color": "#8b6c4c",
           "partCode": "BACK-PANEL",
@@ -621,7 +721,11 @@
             "ms": "Pin Pengikat Belakang (151705/06)",
             "zh": "背板固定销与塞 (151705/06)"
           },
-          "explodeVector": [0, 0.45, -1.15],
+          "explodeVector": [
+            0,
+            0.45,
+            -1.15
+          ],
           "jointType": "pin",
           "color": "#f8fafc",
           "partCode": "151705/06",
@@ -636,7 +740,11 @@
             "ms": "Kurungan Dinding Anti-Rebah (106989)",
             "zh": "防倾倒墙面角码 (106989/109041)"
           },
-          "explodeVector": [0, 0.85, -0.75],
+          "explodeVector": [
+            0,
+            0.85,
+            -0.75
+          ],
           "jointType": "screw",
           "color": "#38bdf8",
           "partCode": "106989",
@@ -651,7 +759,11 @@
             "ms": "Pin Sokongan Rak (131372 · Cetak 3D)",
             "zh": "层板支撑销 (131372 · 可3D打印)"
           },
-          "explodeVector": [0, 0.05, 0.9],
+          "explodeVector": [
+            0,
+            0.05,
+            0.9
+          ],
           "jointType": "pin",
           "isBrokenTarget": true,
           "stlUrl": "/cache/repairs/ikea-billy-bookcase/billy-shelf-pins.stl",
@@ -668,7 +780,11 @@
             "ms": "Rak Oak Boleh Laras (4x)",
             "zh": "可调橡木层板 (4块)"
           },
-          "explodeVector": [0, 0.25, 1.0],
+          "explodeVector": [
+            0,
+            0.25,
+            1.0
+          ],
           "jointType": "pin",
           "color": "#c3a079",
           "partCode": "SHELF-OAK",
