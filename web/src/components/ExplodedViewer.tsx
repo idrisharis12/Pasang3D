@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import type { LanguageCode, RepairSession } from "../types/repair";
 import { computeAutoExplosionVector, computePartOffset } from "../lib/explosionMath";
@@ -33,6 +34,7 @@ interface PartEntry {
   restPos: THREE.Vector3;
   explodeVec: [number, number, number];
   introducedAtStep?: number;
+  isHi3d: boolean;
   meshes: THREE.Mesh[];
   originalOpacity: Map<THREE.Material, number>;
 }
@@ -121,6 +123,9 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = "";
@@ -129,6 +134,11 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
       onRegisterCanvasGetter(() => renderer.domElement);
     }
 
+    // Studio IBL environment so Hi3D PBR wood & metallic-roughness maps look lifelike
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
@@ -136,22 +146,41 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
     controls.maxDistance = 13;
     controlsRef.current = controls;
 
-    // Bright pure-white gallery studio lighting
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xeae4d8, 1.0));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
-    keyLight.position.set(5, 8, 6);
+    // Bright pure-white gallery studio lighting with soft cast shadows
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xeae4d8, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.35);
+    keyLight.position.set(4.5, 7.5, 5.5);
     keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 22;
+    keyLight.shadow.camera.left = -3.8;
+    keyLight.shadow.camera.right = 3.8;
+    keyLight.shadow.camera.top = 3.8;
+    keyLight.shadow.camera.bottom = -3.8;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xf6f3ec, 0.65);
+    const fillLight = new THREE.DirectionalLight(0xf6f3ec, 0.55);
     fillLight.position.set(-5, 4, 4);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xeef2ee, 0.55);
+    const rimLight = new THREE.DirectionalLight(0xeef2ee, 0.45);
     rimLight.position.set(-4, 4, -5);
     scene.add(rimLight);
 
-    const grid = new THREE.GridHelper(10, 20, 0xd8cfc0, 0xeae4d8);
+    // Soft studio shadow-catching floor
+    const shadowFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 14),
+      new THREE.ShadowMaterial({ opacity: 0.14 })
+    );
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.position.y = -1.43;
+    shadowFloor.receiveShadow = true;
+    scene.add(shadowFloor);
+
+    const grid = new THREE.GridHelper(10, 20, 0xe6dfd3, 0xf2ede4);
     grid.position.y = -1.45;
     scene.add(grid);
 
@@ -220,16 +249,43 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
 
         const meshes: THREE.Mesh[] = [];
         const originalOpacity = new Map<THREE.Material, number>();
+        const maxAniso = renderer.capabilities.getMaxAnisotropy();
+        const configureMaterial = (mat: THREE.Material) => {
+          const cloned = mat.clone();
+          if (isHi3dGlb) {
+            const std = cloned as THREE.MeshStandardMaterial;
+            // Hi3D Split-to-Print embeds pastel part-ID vertex colors (COLOR_0) on top of
+            // the real 4K V3.0 wood PBR baseColorTexture. Disabling vertexColors reveals
+            // the authentic photorealistic oak wood texture on every split part.
+            std.vertexColors = false;
+            if (std.color) {
+              std.color.setHex(0xffffff);
+            }
+            if (std.map) {
+              std.map.colorSpace = THREE.SRGBColorSpace;
+              std.map.anisotropy = maxAniso;
+              std.map.needsUpdate = true;
+            }
+            if (std.roughnessMap) {
+              std.roughnessMap.anisotropy = maxAniso;
+            }
+            std.envMapIntensity = 0.85;
+            std.needsUpdate = true;
+          }
+          originalOpacity.set(cloned, cloned.opacity);
+          return cloned;
+        };
+
         child.traverse((node) => {
           if ((node as THREE.Mesh).isMesh) {
             const mesh = node as THREE.Mesh;
             mesh.userData.partId = partId;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
             if (Array.isArray(mesh.material)) {
-              mesh.material = mesh.material.map((m) => m.clone());
-              mesh.material.forEach((m) => originalOpacity.set(m, m.opacity));
+              mesh.material = mesh.material.map(configureMaterial);
             } else if (mesh.material) {
-              mesh.material = mesh.material.clone();
-              originalOpacity.set(mesh.material, mesh.material.opacity);
+              mesh.material = configureMaterial(mesh.material);
             }
             meshes.push(mesh);
           }
@@ -254,6 +310,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           restPos: child.position.clone(),
           explodeVec,
           introducedAtStep: isHi3dGlb ? idx + 1 : spec?.introducedAtStep,
+          isHi3d: isHi3dGlb,
           meshes,
           originalOpacity,
         });
@@ -398,7 +455,15 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
               std.transparent = std.opacity < 0.99;
               if (std.emissive) {
                 std.emissive.setHex(0x9a5b3d);
-                std.emissiveIntensity = 0.22;
+                std.emissiveIntensity = entry.isHi3d ? 0.16 : 0.22;
+              }
+            } else if (entry.isHi3d) {
+              // Keep already-assembled Hi3D wood parts solid & photorealistic
+              std.opacity = baseOp;
+              std.transparent = baseOp < 0.99;
+              if (std.emissive) {
+                std.emissive.setHex(0x000000);
+                std.emissiveIntensity = 0;
               }
             } else {
               std.opacity = Math.min(baseOp, 0.45);
@@ -469,6 +534,8 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
       renderer.domElement.removeEventListener("pointerup", handlePointerUp);
       renderer.domElement.removeEventListener("contextmenu", handleContextMenu);
       controls.dispose();
+      envRT.dispose();
+      pmremGenerator.dispose();
       renderer.dispose();
     };
   }, [session, useHi3dMesh]);
