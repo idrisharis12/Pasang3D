@@ -190,9 +190,39 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
   });
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
+      {/* Mobile-First Top Mode Switcher (shows right above TnG Scan on phones) */}
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-sand bg-oat p-1.5 lg:hidden">
+        <button
+          type="button"
+          onClick={() => onIntentChange("repair")}
+          aria-pressed={intent === "repair"}
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+            intent === "repair"
+              ? "bg-clay text-white shadow-pill"
+              : "text-ink hover:bg-white/70"
+          }`}
+        >
+          <Wrench className="h-4 w-4" />
+          <span className="truncate">{copy.intentRepairTitle}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onIntentChange("assembly")}
+          aria-pressed={intent === "assembly"}
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+            intent === "assembly"
+              ? "bg-sage text-white shadow-pill"
+              : "text-ink hover:bg-white/70"
+          }`}
+        >
+          <BookOpen className="h-4 w-4" />
+          <span className="truncate">{copy.intentAssemblyTitle}</span>
+        </button>
+      </div>
+
       {/* LEFT: Touch 'n Go eWallet-Inspired Scan & QR Frame */}
-      <section className="overflow-hidden rounded-[32px] border border-sand bg-[#0E0F10] text-white shadow-2xl lg:col-span-5">
+      <section className="overflow-hidden rounded-[28px] border border-sand bg-[#0E0F10] text-white shadow-2xl sm:rounded-[32px] lg:col-span-5">
         {/* TnG-Style Top Bar (Themed in Pasang3D Sage) */}
         <div className="flex items-center justify-between bg-gradient-to-r from-sage-dark via-sage to-sage-dark px-5 py-3.5">
           <div className="flex items-center gap-2">
@@ -226,7 +256,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
         </div>
 
         {/* Dark Viewfinder Body */}
-        <div className="relative flex min-h-[430px] flex-col items-center justify-between px-5 py-6">
+        <div className="relative flex min-h-[390px] flex-col items-center justify-between px-4 py-5 sm:min-h-[430px] sm:px-5 sm:py-6">
           {/* Live Camera Feed Background */}
           {scannerTab === "scan" && !imageBase64 && (
             <video
@@ -370,14 +400,14 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-sage px-5 py-3 text-xs font-extrabold tracking-wide text-white shadow-lg transition hover:bg-sage-dark"
-              >
-                <ImagePlus className="h-4 w-4" />
-                Scan From Gallery
-              </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-sage px-5 py-3 text-sm font-extrabold tracking-wide text-white shadow-lg transition hover:bg-sage-dark sm:text-xs"
+            >
+              <ImagePlus className="h-4 w-4" />
+              Scan From Gallery
+            </button>
             )}
 
             <input
@@ -392,10 +422,10 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
         </div>
       </section>
 
-      {/* RIGHT: Step 1 Mode Selector (Fix Broken vs Assembly Manual) + Quick Guides */}
-      <section className="flex flex-col justify-between rounded-3xl border border-sand/80 bg-oat/75 p-5 shadow-editorial lg:col-span-7">
+      {/* RIGHT: Step 1 Mode Selector (Desktop) + Quick Search & Guides */}
+      <section className="flex flex-col justify-between rounded-3xl border border-sand/80 bg-oat/75 p-4 shadow-editorial sm:p-5 lg:col-span-7">
         <div>
-          <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="mb-2.5 hidden items-center justify-between gap-2 lg:flex">
             <span className="text-[11px] font-bold uppercase tracking-wider text-sage-dark">
               01 / {copy.intentPrompt}
             </span>
@@ -406,7 +436,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="hidden grid-cols-2 gap-2.5 lg:grid">
             <button
               type="button"
               onClick={() => onIntentChange("repair")}
@@ -454,28 +484,28 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
             </button>
           </div>
 
-          {/* Optional Quick Search / Code Input */}
-          <form onSubmit={handleSubmit} className="mt-4 space-y-2">
+          {/* Optional Quick Search / Code Input (16px on mobile to prevent iOS zoom) */}
+          <form onSubmit={handleSubmit} className="space-y-2.5 lg:mt-4">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={copy.queryPlaceholder}
-                className="sm:col-span-2 rounded-2xl border border-sand bg-white px-3.5 py-2.5 text-xs text-ink placeholder-taupe focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
+                className="sm:col-span-2 min-h-[44px] rounded-2xl border border-sand bg-white px-3.5 py-2.5 text-base text-ink placeholder-taupe focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20 sm:text-xs"
               />
               <input
                 type="text"
                 value={errorCode}
                 onChange={(e) => setErrorCode(e.target.value)}
                 placeholder={copy.codePlaceholder}
-                className="rounded-2xl border border-sand bg-white px-3.5 py-2.5 text-xs text-ink placeholder-taupe focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
+                className="min-h-[44px] rounded-2xl border border-sand bg-white px-3.5 py-2.5 text-base text-ink placeholder-taupe focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20 sm:text-xs"
               />
             </div>
             <button
               type="submit"
               disabled={isAnalyzing}
-              className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-clay px-4 py-2.5 text-xs font-bold text-white shadow-pill transition hover:bg-clay-dark disabled:opacity-60"
+              className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-2xl bg-clay px-4 py-3 text-sm font-bold text-white shadow-pill transition hover:bg-clay-dark disabled:opacity-60 sm:text-xs"
             >
               {isAnalyzing ? <Sparkles className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               {isAnalyzing ? copy.analyzing : copy.identifyCta}

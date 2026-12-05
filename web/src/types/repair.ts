@@ -55,6 +55,9 @@ export interface RepairSession {
   keywords?: string[];
   cachedMode: boolean;
   splitGlbUrl: string;
+  hi3dTaskId?: string;
+  hi3dSplitTaskId?: string;
+  hi3dModelPageUrl?: string;
   arUsdzUrl?: string;
   summary: LocalizedText;
   parts: ExplodedPart[];

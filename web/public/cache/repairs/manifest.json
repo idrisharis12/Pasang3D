@@ -517,7 +517,10 @@
         "shelf pin"
       ],
       "cachedMode": true,
-      "splitGlbUrl": "cache/hi3d-ikea/billy-bookcase.glb",
+      "splitGlbUrl": "cache/repairs/ikea-billy-bookcase/hi3d-billy-split.glb",
+      "hi3dTaskId": "8dbf23d9844c42b5becbd92717fdfc97",
+      "hi3dSplitTaskId": "75f96ef89c7b4e04880f2639a732ee4a",
+      "hi3dModelPageUrl": "https://www.hi3d.ai/3d-model/75f96ef89c7b4e04880f2639a732ee4a",
       "summary": {
         "en": "Complete 14-step interactive 3D split manual for the IKEA BILLY Bookcase — tap Step 1–14 to assemble layer-by-layer, toggle part visibility, or 3D-print lost 131372 shelf pins.",
         "ms": "Manual 3D interaktif 14 langkah lengkap untuk Rak Buku IKEA BILLY — tekan Langkah 1–14 untuk pasang lapis demi lapis, kawal paparan bahagian, atau cetak 3D pin rak 131372 yang hilang.",
