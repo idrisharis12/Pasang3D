@@ -10,6 +10,8 @@ Understand the repair. See every part. Follow every step.
 
 **EN · BM · 中文** — zero language barrier for Malaysian households.
 
+**LIVE DEMO: https://web-nine-hazel-10.vercel.app**
+
 Built for the **ATOX x TAMAPUSC Malaysia AI Hackathon 2026** (Hi3D Special Track × Inclusive Services × Climate Resilience) · Apexelerate-validated **85/100** originality
 
 </div>
