@@ -406,10 +406,7 @@ export function buildPanelGuideForStep(
 
   const addSlideArrow = (targetPos: THREE.Vector3, insertDir: THREE.Vector3, dist: number) => {
     const dir = insertDir.clone().normalize();
-    // Glowing target slot ring on the bookcase
-    const { group: marker } = buildTargetHoleMarker(targetPos, dir);
-    arrowGroup.add(marker);
-    // Dotted guide track into the slot
+    // Dotted guide track into the slot (no black drilled-hole dot on panel slides!)
     arrowGroup.add(buildGuideTrack(targetPos, dir, dist));
     // Bold emerald pushing arrow
     const arrow = buildBoldInsertionArrow(0.36, 0x16a34a);

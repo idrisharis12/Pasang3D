@@ -679,34 +679,51 @@ export default function App() {
           </main>
       )}
 
-      {/* Hani's interface pack: alignment gate before the irreversible action */}
+      {/* Final check before marking assembly / repair complete */}
       <AlignmentGate
         open={gateOpen}
         question={
-          language === "ms"
-            ? "Adakah tulang menghadap rak?"
-            : language === "zh"
-              ? "筋条是否朝向托架？"
-              : "Is the rib facing the tray?"
+          activeSession.id === "ikea-billy-bookcase"
+            ? language === "ms"
+              ? "Adakah semua rak duduk rata di atas pin?"
+              : language === "zh"
+                ? "所有层板都稳固平放在支撑销上了吗？"
+                : "Are all shelves sitting flat on the pins?"
+            : language === "ms"
+              ? "Adakah bahagian ini rapat dan kemas?"
+              : language === "zh"
+                ? "零件是否已完全对齐贴合？"
+                : "Is the part lined up and sitting flat?"
         }
         yourPartLabel={language === "ms" ? "Bahagian Anda" : language === "zh" ? "你的零件" : "Your Part"}
         expectedLabel={language === "ms" ? "Dijangka" : language === "zh" ? "预期方向" : "Expected"}
         notYetLabel={language === "ms" ? "Belum Lagi" : language === "zh" ? "还没有" : "Not yet"}
-        yesLabel={language === "ms" ? "Ya, Rapat" : language === "zh" ? "是，贴合" : "Yes, flush"}
+        yesLabel={language === "ms" ? "Ya, Siap!" : language === "zh" ? "是，已完成！" : "Yes, All Done!"}
         onYes={() => {
           setGateOpen(false);
           handleDoStep();
         }}
         onNotYet={() => {
-          // returns to the same step with the correct face highlighted; never punishes
           setGateOpen(false);
         }}
       />
 
-      {/* Hani's interface pack: completion / evidence screen */}
+      {/* Completion / savings summary screen */}
       <CompletionScreen
         open={completionOpen}
-        title={language === "ms" ? "Sudah Baik" : language === "zh" ? "修好了" : "Shelf fixed"}
+        title={
+          activeSession.id === "ikea-billy-bookcase"
+            ? language === "ms"
+              ? "Rak Buku Siap Dipasang!"
+              : language === "zh"
+                ? "书柜组装完成！"
+                : "Bookcase Complete!"
+            : language === "ms"
+              ? "Sudah Baik!"
+              : language === "zh"
+                ? "修好了！"
+                : "Repair Complete!"
+        }
         subtitle={activeSession.summary[language]}
         savedMyr={Math.max(0, activeSession.printableFix.oemReplacementMyr - activeSession.printableFix.estimatedCostMyr)}
         printMinutes={activeSession.printableFix.printMinutes}

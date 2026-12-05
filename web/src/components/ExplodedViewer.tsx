@@ -510,20 +510,36 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
             (!isBillyGlb && entry.partId === activeId));
         const isActive = (!hasHwGuide && !hasPanelGuide && entry.partId === activeId) || isPanelGuideActiveMesh;
 
-        // Always keep the Hi3D oak bookcase solidly visible in frame on BILLY steps
-        // so grandma never sees a floating disconnected strip over an empty grid!
-        const hiddenByFutureStep =
-          !hasHwGuide &&
-          !hasPanelGuide &&
-          !isBillyGlb &&
-          entry.introducedAtStep !== undefined &&
-          entry.introducedAtStep > stepNum &&
-          !isActive;
+        // Strictly remove middle oak shelves before Step 14 (no shelves in the middle while installing pins!)
+        const hideMiddleShelfBeforeStep14 =
+          session.id === "ikea-billy-bookcase" &&
+          stepNum < 14 &&
+          ((isBillyGlb && entry.glbRole === "shelf") || entry.partId === "billy-adjustable-shelves");
 
-        const isVisible = !hiddenByFutureStep;
-        entry.object.visible = isVisible;
+        if (hideMiddleShelfBeforeStep14) {
+          entry.object.visible = false;
+          return;
+        }
 
-        if (!isVisible) return;
+        entry.object.visible = true;
+
+        // Determine chronological build state:
+        //  - Already assembled parts -> solid 100% realistic oak wood
+        //  - Not yet assembled parts -> soft translucent ghost so user builds step-by-step!
+        let ghostOpacity: number | null = null;
+        if (isBillyGlb) {
+          if (entry.glbRole === "bottom" && stepNum < 3) {
+            ghostOpacity = 0.2;
+          } else if (entry.glbRole === "frame") {
+            if (stepNum <= 2) ghostOpacity = 0.22;
+            else if (stepNum <= 4) ghostOpacity = 0.45;
+            else if (stepNum === 5) ghostOpacity = 0.62;
+          } else if (entry.glbRole === "backboard" && stepNum < 7) {
+            ghostOpacity = 0.14;
+          }
+        } else if (entry.introducedAtStep !== undefined && entry.introducedAtStep > stepNum && !isActive) {
+          ghostOpacity = 0.16;
+        }
 
         let wx = 0;
         let wy = 0;
@@ -567,24 +583,36 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           for (const m of mats) {
             const std = m as THREE.MeshStandardMaterial;
             const baseOp = entry.originalOpacity.get(m) ?? 1;
-            if (isActive) {
+            if (ghostOpacity !== null) {
+              // Not-yet-assembled part: translucent ghost silhouette
+              std.opacity = ghostOpacity;
+              std.transparent = true;
+              std.depthWrite = false;
+              if (std.emissive) {
+                std.emissive.setHex(0x000000);
+                std.emissiveIntensity = 0;
+              }
+            } else if (isActive) {
               std.opacity = Math.max(baseOp, 0.98);
               std.transparent = std.opacity < 0.99;
+              std.depthWrite = true;
               if (std.emissive) {
                 std.emissive.setHex(0x9a5b3d);
                 std.emissiveIntensity = entry.isHi3d ? 0.16 : 0.22;
               }
             } else if (entry.isHi3d || hasHwGuide || hasPanelGuide) {
-              // Keep assembled Hi3D oak wood bookcase solid & crisp
+              // Already-assembled Hi3D oak wood part: solid & photorealistic
               std.opacity = baseOp;
               std.transparent = baseOp < 0.99;
+              std.depthWrite = true;
               if (std.emissive) {
                 std.emissive.setHex(0x000000);
                 std.emissiveIntensity = 0;
               }
             } else {
-              std.opacity = Math.min(baseOp, 0.45);
+              std.opacity = Math.min(baseOp, 0.52);
               std.transparent = true;
+              std.depthWrite = false;
               if (std.emissive) {
                 std.emissive.setHex(0x000000);
                 std.emissiveIntensity = 0;

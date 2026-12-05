@@ -125,8 +125,6 @@ interface AlignmentGateProps {
 export const AlignmentGate: React.FC<AlignmentGateProps> = ({
   open,
   question,
-  yourPartLabel,
-  expectedLabel,
   notYetLabel,
   yesLabel,
   onYes,
@@ -138,19 +136,10 @@ export const AlignmentGate: React.FC<AlignmentGateProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={question}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-editorial">
-        <h3 className="text-lg font-black text-ink">{question}</h3>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border-2 border-sand bg-ivory p-3 text-center">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">{yourPartLabel}</p>
-            {/* the 3D-view thumbnail is rendered by the caller via children */}
-          </div>
-          <div className="rounded-2xl border-2 border-dashed border-sand bg-ivory p-3 text-center">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">{expectedLabel}</p>
-          </div>
-        </div>
+      <div className="w-full max-w-md rounded-3xl border border-sand bg-white p-6 shadow-editorial">
+        <h3 className="text-center text-lg font-black text-ink">{question}</h3>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button
             type="button"
@@ -162,7 +151,7 @@ export const AlignmentGate: React.FC<AlignmentGateProps> = ({
           <button
             type="button"
             onClick={onYes}
-            className="rounded-2xl bg-go px-4 py-3.5 text-sm font-black text-white shadow-pill transition hover:opacity-90"
+            className="rounded-2xl bg-sage px-4 py-3.5 text-sm font-black text-white shadow-pill transition hover:bg-sage-dark"
           >
             {yesLabel}
           </button>
@@ -208,24 +197,24 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ivory p-4">
       <div className="w-full max-w-md text-center">
         <h2 className="text-2xl font-black text-ink">{title}</h2>
-        <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
-        <div className="mx-auto mt-6 flex h-20 w-20 items-center justify-center rounded-full bg-go shadow-editorial">
+        <p className="mt-1 text-sm text-taupe-dark">{subtitle}</p>
+        <div className="mx-auto mt-6 flex h-20 w-20 items-center justify-center rounded-full bg-sage shadow-editorial">
           <svg viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="white" strokeWidth={3}>
             <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
         <div className="mt-6 grid grid-cols-3 gap-3 rounded-3xl bg-white p-4 shadow-editorial">
           <div>
-            <p className="text-xl font-black text-go">RM {savedMyr.toFixed(2)}</p>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">{savedLabel}</p>
+            <p className="text-xl font-black text-sage-dark">RM {savedMyr.toFixed(2)}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{savedLabel}</p>
           </div>
           <div>
-            <p className="text-xl font-black text-go">{printMinutes}m</p>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">{printTimeLabel}</p>
+            <p className="text-xl font-black text-sage-dark">{printMinutes}m</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{printTimeLabel}</p>
           </div>
           <div>
-            <p className="text-xl font-black text-go">{filamentGrams}g</p>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">{filamentLabel}</p>
+            <p className="text-xl font-black text-sage-dark">{filamentGrams}g</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{filamentLabel}</p>
           </div>
         </div>
         <button
