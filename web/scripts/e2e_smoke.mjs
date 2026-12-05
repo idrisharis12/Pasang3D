@@ -59,8 +59,8 @@ async function run() {
 
   // 0. Start hub: TnG-style scanner + intent cards + verified guides
   await page.goto(APP_URL, { waitUntil: "domcontentloaded", timeout: 20000 });
-  await page.getByText("Fix Something Broken").first().waitFor({ timeout: 8000 });
-  await page.getByText("Assembly Manual").first().waitFor({ timeout: 5000 });
+  await page.locator('button[aria-pressed]').filter({ hasText: "Fix Something Broken" }).locator("visible=true").waitFor({ timeout: 8000 });
+  await page.locator('button[aria-pressed]').filter({ hasText: "Assembly Manual" }).locator("visible=true").waitFor({ timeout: 5000 });
 
   // 1. Logo renders in header
   const logo = page.locator('img[src*="logo"]');
@@ -68,7 +68,7 @@ async function run() {
   assert.ok(logoDims.w > 50 && logoDims.h > 50, `Logo should render, got ${JSON.stringify(logoDims)}`);
 
   // 2. WebGL canvas mounts once a guide opens: BILLY via quick-start card
-  await page.getByText(/IKEA BILLY Bookcase/i).first().click();
+  await page.getByRole("button", { name: /IKEA BILLY/i }).first().click();
   const nextStepBtn = page.getByRole("button", { name: /Next step/i }).first();
   await nextStepBtn.waitFor({ timeout: 8000 });
   const canvasBox = await page.locator("canvas").first().boundingBox();
@@ -101,7 +101,7 @@ async function run() {
 
   // 7. Back to start hub, Khind fan with photo upload preview + code routing
   await page.getByRole("button", { name: "Scan / Switch Guide", exact: true }).click();
-  await page.getByText("Fix Something Broken").first().waitFor({ timeout: 5000 });
+  await page.locator('button[aria-pressed]').filter({ hasText: "Fix Something Broken" }).locator("visible=true").waitFor({ timeout: 5000 });
   await page.locator('input[type="file"][accept="image/*,.pdf"]').setInputFiles({
     name: "broken-khind-fan.png",
     mimeType: "image/png",
