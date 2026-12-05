@@ -14,9 +14,10 @@ const SAMPLE_PNG = Buffer.from(
 );
 
 async function verifyStlDownload(page, expectedFilename) {
+  await page.waitForTimeout(2000); // let the 3D mesh register its exporter
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: /Download Watertight \.STL/i }).click(),
+    page.getByRole("button", { name: /Download Watertight \.STL|\.STL/i }).first().click(),
   ]);
   assert.equal(download.suggestedFilename(), expectedFilename);
   const downloadedPath = await download.path();
@@ -68,23 +69,23 @@ async function run() {
 
   // 2. WebGL canvas mounts once a guide opens: BILLY via quick-start card
   await page.getByText(/IKEA BILLY Bookcase/i).first().click();
-  const doStepBtn = page.getByRole("button", { name: "Do Step", exact: true }).first();
-  await doStepBtn.waitFor({ timeout: 8000 });
+  const nextStepBtn = page.getByRole("button", { name: /Next step/i }).first();
+  await nextStepBtn.waitFor({ timeout: 8000 });
   const canvasBox = await page.locator("canvas").first().boundingBox();
   assert.ok(canvasBox && canvasBox.width > 200 && canvasBox.height > 200, "Canvas dimensions too small");
 
-  // 3. Undo/Do step navigation (Haidah's controls)
-  await page.getByText(/Step 1 \/ 14/).first().waitFor({ timeout: 8000 });
-  await doStepBtn.click();
-  await page.getByText(/Step 2 \/ 14/).first().waitFor({ timeout: 5000 });
-  await page.getByRole("button", { name: /Undo Step/i }).first().click();
-  await page.getByText(/Step 1 \/ 14/).first().waitFor({ timeout: 5000 });
+  // 3. Left/Right translucent arrow step navigation
+  await page.getByText(/1 \/ 14/).first().waitFor({ timeout: 8000 });
+  await nextStepBtn.click();
+  await page.getByText(/2 \/ 14/).first().waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: /Previous step/i }).first().click();
+  await page.getByText(/1 \/ 14/).first().waitFor({ timeout: 5000 });
 
   // 4. 3D manual video: auto-play + record controls present (combined feature)
   await page.getByRole("button", { name: /Play 3D Manual/i }).click();
-  await page.waitForTimeout(3200); // > one auto-step interval (2.6s)
-  const playingStep = await page.getByText(/Step \d+ \/ 14/).first().textContent();
-  assert.ok(playingStep && !/Step 1 \/ 14/.test(playingStep), `Auto-play should advance steps, got ${playingStep}`);
+  await page.waitForTimeout(3200);
+  const playingStep = await page.getByText(/\d+ \/ 14/).first().textContent();
+  assert.ok(playingStep && !/1 \/ 14/.test(playingStep), `Auto-play should advance steps, got ${playingStep}`);
   await page.getByRole("button", { name: /⏸|Pause/i }).first().click();
 
   // 5. STL download from PrintableFixCard
@@ -93,14 +94,20 @@ async function run() {
   // 6. Trilingual switching via the globe language button
   await page.getByRole("button", { name: "Change language" }).click();
   await page.getByRole("button", { name: "Bahasa Melayu" }).click();
-  await page.getByText(/Langkah \d+ \/ 14/).first().waitFor({ timeout: 4000 });
+  await page.getByText(/Komponen Untuk Dipasang/).first().waitFor({ timeout: 4000 });
   await page.getByRole("button", { name: "Change language" }).click();
   await page.getByRole("button", { name: "English" }).click();
-  await page.getByText(/Step \d+ \/ 14/).first().waitFor({ timeout: 4000 });
+  await page.getByText(/Items Used to Assemble/).first().waitFor({ timeout: 4000 });
 
-  // 7. Back to start hub, Khind fan via intent + code routing
+  // 7. Back to start hub, Khind fan with photo upload preview + code routing
   await page.getByRole("button", { name: "Scan / Switch Guide", exact: true }).click();
   await page.getByText("Fix Something Broken").first().waitFor({ timeout: 5000 });
+  await page.locator('input[type="file"][accept="image/*,.pdf"]').setInputFiles({
+    name: "broken-khind-fan.png",
+    mimeType: "image/png",
+    buffer: SAMPLE_PNG,
+  });
+  await page.getByAltText("Uploaded broken part preview").waitFor({ timeout: 3000 });
   await page.getByPlaceholder("e.g. Panasonic fridge clip, Khind fan...").fill("Khind kipas drooping");
   await page.getByPlaceholder("Code (E-CLIP / SF-TILT)").fill("SF-TILT");
   await page.getByRole("button", { name: /Identify & Explode 3D/i }).click();
@@ -110,7 +117,7 @@ async function run() {
   // 8. Panasonic fridge via quick-start
   await page.getByRole("button", { name: "Scan / Switch Guide", exact: true }).click();
   await page.getByText(/Panasonic NR-BL307/i).first().click();
-  await page.getByRole("button", { name: /Download Watertight \.STL/i }).waitFor({ timeout: 6000 });
+  await page.getByRole("button", { name: /Download Watertight \.STL|\.STL/i }).first().waitFor({ timeout: 6000 });
   const stl3 = await verifyStlDownload(page, "panasonic-fridge-shelf-clip-right-locking-bracket.stl");
 
   // 9. ManualStudio (PDF upload section) present on start hub

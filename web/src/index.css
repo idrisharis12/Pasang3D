@@ -63,3 +63,40 @@ body,
 ::-webkit-scrollbar-thumb:hover {
   background: #5A4F43;
 }
+
+/* ── Hani's interface pack: Besar & Jelas (Big & Clear) mode ──
+   warm white, pure black text, 3px borders, no shadows, type ×1.25,
+   targets ≥64px, motion off. One tap on the header sun; no settings page. */
+.besar-jelas {
+  --bj-type-scale: 1.25;
+}
+.besar-jelas .shadow-editorial,
+.besar-jelas .shadow-pill {
+  box-shadow: none !important;
+}
+.besar-jelas * {
+  text-shadow: none !important;
+}
+.besar-jelas .rounded-2xl,
+.besar-jelas .rounded-3xl,
+.besar-jelas .rounded-full[class*="btn"] {
+  border-width: 3px !important;
+}
+.besar-jelas body,
+.besar-jelas .text-xs { font-size: calc(0.75rem * 1.25) !important; }
+.besar-jelas .text-sm { font-size: calc(0.875rem * 1.25) !important; }
+.besar-jelas .text-base { font-size: calc(1rem * 1.25) !important; }
+.besar-jelas .text-lg { font-size: calc(1.125rem * 1.25) !important; }
+.besar-jelas .text-xl { font-size: calc(1.25rem * 1.25) !important; }
+.besar-jelas .text-2xl { font-size: calc(1.5rem * 1.25) !important; }
+.besar-jelas .px-3 { padding-left: 1rem !important; padding-right: 1rem !important; }
+.besar-jelas .py-1\.5 { padding-top: 0.75rem !important; padding-bottom: 0.75rem !important; }
+.besar-jelas .px-2\.5 { padding-left: 0.875rem !important; padding-right: 0.875rem !important; }
+@media (prefers-reduced-motion: reduce) {
+  .besar-jelas *,
+  .besar-jelas *::before,
+  .besar-jelas *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

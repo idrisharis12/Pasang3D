@@ -29,6 +29,8 @@ if REPO_ROOT not in sys.path:
 
 import base64
 import binascii
+import shutil
+import subprocess
 import tempfile
 
 from backend.asset_cache import AssetCache, sanitize_segment
@@ -46,10 +48,18 @@ def extract_manual_from_bytes(pdf_bytes: bytes, hardware_page: int = 3) -> dict[
     step flow). Raises ValueError for bad input, RuntimeError for extraction
     failures (missing poppler, unreadable PDF).
     """
+    missing = [tool for tool in ("pdfinfo", "pdftotext") if shutil.which(tool) is None]
+    if missing:
+        raise RuntimeError(
+            f"PDF extraction needs poppler-utils ({', '.join(missing)} not found on PATH)"
+        )
     with tempfile.TemporaryDirectory(prefix="pasang3d-manual-") as tmpdir:
         pdf_path = Path(tmpdir) / "uploaded.pdf"
         pdf_path.write_bytes(pdf_bytes)
-        return extract_manual_reference(pdf_path, hardware_page=hardware_page)
+        try:
+            return extract_manual_reference(pdf_path, hardware_page=hardware_page)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise RuntimeError(f"Could not read the PDF: {exc}") from exc
 
 
 def decode_base64_payload(value: Any, field: str) -> bytes:

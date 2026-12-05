@@ -1,0 +1,245 @@
+{
+  "micke-desk-white": {
+    "name": "MICKE",
+    "type": "desk",
+    "manualUrl": "https://www.ikea.com/us/en/assembly_instructions/micke-desk-white__AA-476615-12-100.pdf",
+    "pdf": "data/ikea_manuals/micke-desk-white/micke-desk-white.pdf",
+    "hardware": [
+      {
+        "partNumber": "100086",
+        "quantity": 3
+      },
+      {
+        "partNumber": "100365",
+        "quantity": 20
+      },
+      {
+        "partNumber": "10081375",
+        "quantity": 1
+      },
+      {
+        "partNumber": "101344",
+        "quantity": 20
+      },
+      {
+        "partNumber": "101514",
+        "quantity": 8
+      },
+      {
+        "partNumber": "103114",
+        "quantity": 4
+      },
+      {
+        "partNumber": "103430",
+        "quantity": 8
+      },
+      {
+        "partNumber": "104663",
+        "quantity": 1
+      },
+      {
+        "partNumber": "110126",
+        "quantity": 10
+      },
+      {
+        "partNumber": "110519",
+        "quantity": 4
+      },
+      {
+        "partNumber": "112519",
+        "quantity": 1
+      },
+      {
+        "partNumber": "113287",
+        "quantity": 4
+      },
+      {
+        "partNumber": "118331",
+        "quantity": 22
+      },
+      {
+        "partNumber": "153549",
+        "quantity": 4
+      }
+    ],
+    "hardwareTotals": {
+      "distinctParts": 14,
+      "totalPieces": 110
+    },
+    "stepPages": 35
+  },
+  "lack-coffee-table-white": {
+    "name": "LACK",
+    "type": "coffee table",
+    "manualUrl": "https://www.ikea.com/us/en/assembly_instructions/lack-coffee-table-black-brown__AA-472482-3-2.pdf",
+    "pdf": "data/ikea_manuals/lack-coffee-table-white/lack-coffee-table-white.pdf",
+    "hardware": [],
+    "hardwareTotals": {
+      "distinctParts": 0,
+      "totalPieces": 0
+    },
+    "stepPages": 4
+  },
+  "billy-bookcase-white": {
+    "name": "BILLY",
+    "type": "bookcase",
+    "manualUrl": "https://www.ikea.com/us/en/assembly_instructions/billy-bookcase-white__AA-2289108-3-100.pdf",
+    "pdf": "data/ikea_manuals/billy-bookcase-white/billy-bookcase-white.pdf",
+    "dimensionsMm": {
+      "w": 800,
+      "h": 279,
+      "d": 2019
+    },
+    "dimensionsText": "31 1/2x11x79 1/2 \"",
+    "hardware": [],
+    "hardwareTotals": {
+      "distinctParts": 0,
+      "totalPieces": 0
+    },
+    "stepPages": 12
+  },
+  "kallax-shelf-unit-white": {
+    "name": "KALLAX",
+    "type": "shelf unit",
+    "manualUrl": "https://www.ikea.com/us/en/assembly_instructions/kallax-shelf-unit-white__AA-2703433-1-100.pdf",
+    "pdf": "data/ikea_manuals/kallax-shelf-unit-white/kallax-shelf-unit-white.pdf",
+    "hardware": [],
+    "hardwareTotals": {
+      "distinctParts": 0,
+      "totalPieces": 0
+    },
+    "stepPages": 32
+  },
+  "lack-side-table-white": {
+    "name": "LACK",
+    "type": "side table",
+    "manualUrl": "https://www.ikea.com/us/en/assembly_instructions/lack-side-table-black-brown__AA-207276-4-1.pdf",
+    "pdf": "data/ikea_manuals/lack-side-table-white/lack-side-table-white.pdf",
+    "hardware": [],
+    "hardwareTotals": {},
+    "stepPages": 0,
+    "error": "Command '['pdftotext', '-f', '3', '-l', '3', '-layout', '/home/blakie/Work/ATOC-x-TAMAPUSC-Malaysia-AI-Hackathon/data/ikea_manuals/lack-side-table-white/lack-side-table-white.pdf', '-']' returned non-zero exit status 99."
+  },
+  "malm-bed-frame-high": {
+    "name": "MALM",
+    "type": "bed frame",
+    "manualUrl": "https://www.ikea.com/us/en/assembly_instructions/malm-bed-frame-dark-brown-veneer__AA-2558683-1-100.pdf",
+    "pdf": "data/ikea_manuals/malm-bed-frame-high/malm-bed-frame-high.pdf",
+    "hardware": [
+      {
+        "partNumber": "100049",
+        "quantity": 1
+      },
+      {
+        "partNumber": "10096286",
+        "quantity": 8
+      },
+      {
+        "partNumber": "101359",
+        "quantity": 12
+      },
+      {
+        "partNumber": "101367",
+        "quantity": 5
+      },
+      {
+        "partNumber": "105163",
+        "quantity": 8
+      },
+      {
+        "partNumber": "110789",
+        "quantity": 20
+      },
+      {
+        "partNumber": "114254",
+        "quantity": 4
+      },
+      {
+        "partNumber": "114334",
+        "quantity": 4
+      },
+      {
+        "partNumber": "114670",
+        "quantity": 8
+      },
+      {
+        "partNumber": "117327",
+        "quantity": 12
+      },
+      {
+        "partNumber": "122628",
+        "quantity": 6
+      },
+      {
+        "partNumber": "122998",
+        "quantity": 4
+      },
+      {
+        "partNumber": "123491",
+        "quantity": 8
+      }
+    ],
+    "hardwareTotals": {
+      "distinctParts": 13,
+      "totalPieces": 100
+    },
+    "stepPages": 16
+  },
+  "poang-armchair": {
+    "name": "POÄNG",
+    "type": "armchair",
+    "manualUrl": "https://www.ikea.com/us/en/assembly_instructions/poaeng-armchair-frame-walnut-effect__AA-2615392-2-100.pdf",
+    "pdf": "data/ikea_manuals/poang-armchair/poang-armchair.pdf",
+    "hardware": [
+      {
+        "partNumber": "100001",
+        "quantity": 1
+      },
+      {
+        "partNumber": "100514",
+        "quantity": 4
+      },
+      {
+        "partNumber": "102319",
+        "quantity": 2
+      },
+      {
+        "partNumber": "119046",
+        "quantity": 8
+      },
+      {
+        "partNumber": "120925",
+        "quantity": 6
+      },
+      {
+        "partNumber": "122606",
+        "quantity": 4
+      },
+      {
+        "partNumber": "123786",
+        "quantity": 2
+      },
+      {
+        "partNumber": "146654",
+        "quantity": 2
+      }
+    ],
+    "hardwareTotals": {
+      "distinctParts": 8,
+      "totalPieces": 29
+    },
+    "stepPages": 12
+  },
+  "hemnes-bookcase-white": {
+    "name": "HEMNES",
+    "type": "bookcase",
+    "manualUrl": "https://www.ikea.com/us/en/assembly_instructions/hemnes-bookcase-gray-green-light-brown-stained__AA-2326990-3-100.pdf",
+    "pdf": "data/ikea_manuals/hemnes-bookcase-white/hemnes-bookcase-white.pdf",
+    "hardware": [],
+    "hardwareTotals": {
+      "distinctParts": 0,
+      "totalPieces": 0
+    },
+    "stepPages": 22
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Package } from "lucide-react";
 import type { ExplodedPart, LanguageCode, RepairStep } from "../types/repair";
+import { PartBadge, badgeFor } from "./PartBadge";
 
 interface StepTimelineProps {
   parts: ExplodedPart[];
@@ -98,10 +99,11 @@ export const StepTimeline: React.FC<StepTimelineProps> = ({
                 )}
               </div>
               <div className="mt-1.5 flex items-center gap-2.5">
-                <span
-                  className="h-4 w-4 shrink-0 rounded-full ring-2 ring-sand"
-                  style={{ backgroundColor: currentPart.color || "#9A5B3D" }}
-                />
+                {(() => {
+                  const activeIdx = Math.max(0, parts.findIndex((p) => p.partId === currentPart.partId));
+                  const b = badgeFor(activeIdx);
+                  return <PartBadge shape={b.shape} color={b.color} number={b.number} size={28} />;
+                })()}
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-extrabold text-ink">{currentPart.label[language]}</div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-bold text-taupe-dark">
@@ -142,12 +144,14 @@ export const StepTimeline: React.FC<StepTimelineProps> = ({
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <span
-                      className={`h-3.5 w-3.5 shrink-0 rounded-full ring-2 ${
-                        isSelected ? "ring-white/60" : "ring-sand"
-                      }`}
-                      style={{ backgroundColor: part.color || "#9A5B3D" }}
-                    />
+                    {(() => {
+                      const b = badgeFor(idx);
+                      return (
+                        <span className={isSelected ? "opacity-100" : "opacity-90"}>
+                          <PartBadge shape={b.shape} color={b.color} number={b.number} size={26} />
+                        </span>
+                      );
+                    })()}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-xs font-bold">{part.label[language]}</div>
                       <div

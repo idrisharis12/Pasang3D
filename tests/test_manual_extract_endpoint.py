@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import shutil
 import threading
 import unittest
 import urllib.request
@@ -36,6 +37,10 @@ class TestManualExtractEndpoint(unittest.TestCase):
         )
         return req
 
+    @unittest.skipUnless(
+        shutil.which("pdfinfo") and shutil.which("pdftotext"),
+        "poppler-utils (pdfinfo, pdftotext) not installed",
+    )
     def test_extracts_real_alex_manual(self):
         pdf_b64 = base64.b64encode(ALEX_PDF.read_bytes()).decode("ascii")
         req = self._post({"pdfBase64": pdf_b64})
@@ -59,6 +64,21 @@ class TestManualExtractEndpoint(unittest.TestCase):
             self.assertEqual(exc.code, 400)
             body = json.loads(exc.read().decode("utf-8"))
             self.assertEqual(body["code"], "bad_request")
+
+    @unittest.skipIf(
+        shutil.which("pdfinfo") and shutil.which("pdftotext"),
+        "only meaningful when poppler-utils is missing",
+    )
+    def test_missing_poppler_returns_json_error(self):
+        req = self._post({"pdfBase64": base64.b64encode(b"%PDF-1.4 stub").decode("ascii")})
+        try:
+            urllib.request.urlopen(req, timeout=10)
+            self.fail("expected HTTP 500")
+        except urllib.error.HTTPError as exc:
+            self.assertEqual(exc.code, 500)
+            body = json.loads(exc.read().decode("utf-8"))
+            self.assertEqual(body["code"], "extraction_failed")
+            self.assertIn("poppler", body["error"])
 
     def test_rejects_missing_payload(self):
         req = self._post({})

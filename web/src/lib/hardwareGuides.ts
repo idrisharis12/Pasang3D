@@ -1,0 +1,590 @@
+import * as THREE from "three";
+import type { LanguageCode } from "../types/repair";
+
+export type HardwareKind =
+  | "wood-dowel"
+  | "cam-screw"
+  | "cam-wheel"
+  | "back-pin"
+  | "wall-bracket"
+  | "shelf-pin";
+
+interface PinPlacement {
+  holePos: THREE.Vector3;
+  /** Unit vector pointing FROM outside STRAIGHT INTO the wood hole */
+  insertDir: THREE.Vector3;
+  travelDist?: number;
+}
+
+export interface AnimatedPinItem {
+  movingGroup: THREE.Group;
+  ringMesh: THREE.Mesh;
+  holePos: THREE.Vector3;
+  insertDir: THREE.Vector3;
+  travelDist: number;
+  phaseOffset: number;
+}
+
+export interface HardwareGuideBundle {
+  root: THREE.Group;
+  items: AnimatedPinItem[];
+  focusCenter: THREE.Vector3;
+  /** Optional suggested camera position so grandma immediately sees front or back holes */
+  recommendedCameraPos?: THREE.Vector3;
+  simpleHint: Record<LanguageCode, string>;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+function orientAlongDir(obj: THREE.Object3D, dir: THREE.Vector3) {
+  const n = dir.clone().normalize();
+  if (n.y < -0.9999) {
+    obj.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+  } else {
+    obj.quaternion.setFromUnitVectors(UP, n);
+  }
+}
+
+/**
+ * Realistic 3D hardware models oriented along local +Y:
+ *  - y = 0 is the front TIP entering the hole
+ *  - negative y extends backward toward the pin head
+ */
+function buildRealisticFastenerMesh(kind: HardwareKind): THREE.Group {
+  const g = new THREE.Group();
+
+  const chromeMat = new THREE.MeshStandardMaterial({
+    color: 0xdce3ec,
+    metalness: 0.88,
+    roughness: 0.22,
+  });
+  const brushedZincMat = new THREE.MeshStandardMaterial({
+    color: 0xb8c2cf,
+    metalness: 0.78,
+    roughness: 0.32,
+  });
+  const darkSlotMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.4,
+    roughness: 0.6,
+  });
+  const birchWoodMat = new THREE.MeshStandardMaterial({
+    color: 0xd9b382,
+    roughness: 0.72,
+    metalness: 0.02,
+  });
+  const birchGrooveMat = new THREE.MeshStandardMaterial({
+    color: 0xb88b55,
+    roughness: 0.85,
+  });
+  const whiteNylonMat = new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    roughness: 0.35,
+    metalness: 0.04,
+  });
+  const warmAccentMat = new THREE.MeshStandardMaterial({
+    color: 0xea6d2f,
+    roughness: 0.32,
+    metalness: 0.15,
+  });
+
+  if (kind === "wood-dowel") {
+    // Ribbed birch IKEA dowel (101351) with chamfered ends
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.19, 18), birchWoodMat);
+    body.position.y = -0.105;
+    g.add(body);
+
+    const tipCone = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.028, 0.022, 18), birchWoodMat);
+    tipCone.position.y = -0.005;
+    g.add(tipCone);
+
+    const tailCone = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.018, 0.022, 18), birchWoodMat);
+    tailCone.position.y = -0.205;
+    g.add(tailCone);
+
+    // Fluted wood ribs around cylinder
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.16, 0.006), birchGrooveMat);
+      rib.position.set(Math.cos(angle) * 0.027, -0.105, Math.sin(angle) * 0.027);
+      rib.rotation.y = -angle;
+      g.add(rib);
+    }
+  } else if (kind === "cam-screw") {
+    // IKEA Cam Lock Stud Screw (118331): threaded tip + collar + neck + spherical head
+    const threadShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.08, 14), chromeMat);
+    threadShaft.position.y = -0.04;
+    g.add(threadShaft);
+
+    // Subtle thread rings
+    for (let i = 0; i < 4; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0155, 0.0028, 8, 16), brushedZincMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -0.018 - i * 0.016;
+      g.add(ring);
+    }
+
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.014, 18), brushedZincMat);
+    flange.position.y = -0.088;
+    g.add(flange);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.095, 14), chromeMat);
+    neck.position.y = -0.14;
+    g.add(neck);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.026, 18, 14), chromeMat);
+    head.scale.set(1, 0.72, 1);
+    head.position.y = -0.195;
+    g.add(head);
+
+    // Phillips + cross on head
+    const slotA = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.006, 0.006), darkSlotMat);
+    slotA.position.y = -0.213;
+    g.add(slotA);
+    const slotB = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.026), darkSlotMat);
+    slotB.position.y = -0.213;
+    g.add(slotB);
+  } else if (kind === "cam-wheel") {
+    // IKEA Cam Lock Wheel (119081): metallic circular drum with Phillips cross + arrow indicator
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.042, 24), brushedZincMat);
+    drum.position.y = -0.021;
+    g.add(drum);
+
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.005, 10, 24), chromeMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = -0.042;
+    g.add(rim);
+
+    // Phillips cross slot
+    const slotA = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.008, 0.01), darkSlotMat);
+    slotA.position.y = -0.044;
+    g.add(slotA);
+    const slotB = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.008, 0.046), darkSlotMat);
+    slotB.position.y = -0.044;
+    g.add(slotB);
+
+    // Alignment triangle arrow pointing toward edge
+    const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.022, 3), warmAccentMat);
+    pointer.rotation.x = Math.PI / 2;
+    pointer.position.set(0, -0.046, 0.032);
+    g.add(pointer);
+  } else if (kind === "back-pin") {
+    // IKEA Backboard Fastener Pin (151705 steel pin + 151706 white plastic expansion plug!)
+    // White split plastic sleeve at tip
+    const plugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.085, 16), whiteNylonMat);
+    plugBody.position.y = -0.042;
+    g.add(plugBody);
+
+    const plugCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.014, 18), whiteNylonMat);
+    plugCollar.position.y = -0.092;
+    g.add(plugCollar);
+
+    // Rib rings on plastic sleeve
+    for (let i = 0; i < 3; i++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.003, 8, 16), whiteNylonMat);
+      rib.rotation.x = Math.PI / 2;
+      rib.position.y = -0.022 - i * 0.022;
+      g.add(rib);
+    }
+
+    // Steel push-pin (151705) sliding right behind/into the white plug
+    const pinShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.095, 14), chromeMat);
+    pinShaft.position.y = -0.145;
+    g.add(pinShaft);
+
+    const pinHead = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.016, 20), chromeMat);
+    pinHead.position.y = -0.198;
+    g.add(pinHead);
+
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.034, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), chromeMat);
+    dome.rotation.x = Math.PI;
+    dome.scale.set(1, 0.4, 1);
+    dome.position.y = -0.205;
+    g.add(dome);
+  } else if (kind === "wall-bracket") {
+    // Anti-Tip Steel L-Bracket (106989) + Washer + Screw
+    const vertArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.014), brushedZincMat);
+    vertArm.position.set(0, -0.08, 0);
+    g.add(vertArm);
+
+    const horizArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.014, 0.14), brushedZincMat);
+    horizArm.position.set(0, -0.007, 0.065);
+    g.add(horizArm);
+
+    const washer = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 10, 18), chromeMat);
+    washer.position.set(0, -0.11, -0.012);
+    g.add(washer);
+
+    const screwHead = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.014, 16), warmAccentMat);
+    screwHead.rotation.x = Math.PI / 2;
+    screwHead.position.set(0, -0.11, -0.022);
+    g.add(screwHead);
+  } else if (kind === "shelf-pin") {
+    // IKEA 131372 Shelf Support Pin: ribbed peg + curved cradle ledge with locating nub
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.022, 0.11, 16), chromeMat);
+    peg.position.y = -0.055;
+    g.add(peg);
+
+    // Subtle grip collar (warm terracotta accent so printable pin pops clearly!)
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.02, 18), warmAccentMat);
+    collar.position.y = -0.115;
+    g.add(collar);
+
+    // Flat shelf-support cradle extending from collar
+    const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.095, 0.026), brushedZincMat);
+    cradle.position.set(0, -0.165, 0.01);
+    g.add(cradle);
+
+    // Tiny shelf-dimple locator nub
+    const nub = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.022, 12), chromeMat);
+    nub.rotation.x = Math.PI / 2;
+    nub.position.set(0, -0.175, 0.028);
+    g.add(nub);
+  }
+
+  g.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    }
+  });
+  return g;
+}
+
+/**
+ * Bold, grandma-clear 3D emerald-green directional arrow pointing along +Y (tip at y = 0)
+ */
+export function buildBoldInsertionArrow(length = 0.26, colorHex = 0x16a34a): THREE.Group {
+  const arrow = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    emissive: colorHex,
+    emissiveIntensity: 0.32,
+    roughness: 0.3,
+    metalness: 0.08,
+  });
+
+  const headLen = Math.min(0.11, length * 0.42);
+  const shaftLen = Math.max(0.06, length - headLen);
+
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.044, headLen, 18), mat);
+  head.position.y = -headLen / 2;
+  arrow.add(head);
+
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, shaftLen, 14), mat);
+  shaft.position.y = -headLen - shaftLen / 2;
+  arrow.add(shaft);
+
+  return arrow;
+}
+
+/**
+ * Target drilled hole + bright pulsing target ring placed directly on the wood surface
+ */
+function buildTargetHoleMarker(holePos: THREE.Vector3, insertDir: THREE.Vector3): {
+  group: THREE.Group;
+  ringMesh: THREE.Mesh;
+} {
+  const group = new THREE.Group();
+  // Sit 0.008 units proudly off the wood surface so it never z-fights
+  group.position.copy(holePos).addScaledVector(insertDir, -0.008);
+  orientAlongDir(group, insertDir);
+
+  // Dark drilled hole center
+  const holeDot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.026, 0.026, 0.006, 20),
+    new THREE.MeshBasicMaterial({ color: 0x181512 })
+  );
+  group.add(holeDot);
+
+  // Bright pulsing emerald ring around the hole
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0x16a34a,
+    transparent: true,
+    opacity: 0.95,
+    side: THREE.DoubleSide,
+  });
+  const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.036, 0.064, 28), ringMat);
+  ringMesh.rotation.x = Math.PI / 2;
+  ringMesh.position.y = -0.002;
+  group.add(ringMesh);
+
+  return { group, ringMesh };
+}
+
+/**
+ * Dotted alignment guide line connecting hovering pin tip directly into the glowing hole
+ */
+function buildGuideTrack(holePos: THREE.Vector3, insertDir: THREE.Vector3, dist: number): THREE.Group {
+  const track = new THREE.Group();
+  const dotMat = new THREE.MeshBasicMaterial({
+    color: 0x16a34a,
+    transparent: true,
+    opacity: 0.72,
+  });
+  const steps = 6;
+  for (let i = 1; i <= steps; i++) {
+    const t = (i / (steps + 1)) * dist;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.01, 10, 10), dotMat);
+    dot.position.copy(holePos).addScaledVector(insertDir, -t);
+    track.add(dot);
+  }
+  return track;
+}
+
+export function isBillyHardwarePart(partId: string): boolean {
+  return (
+    partId === "billy-wood-dowels" ||
+    partId === "billy-cam-screws" ||
+    partId === "billy-cam-locks-r" ||
+    partId === "billy-cam-locks-l" ||
+    partId === "billy-back-pins" ||
+    partId === "billy-wall-brackets" ||
+    partId === "billy-shelf-pins"
+  );
+}
+
+/**
+ * Builds realistic 3D pins + glowing target holes + animated insertion arrows
+ * dynamically anchored to the loaded bookcase's exact bounding box (works for BOTH
+ * the Hi3D 4K oak split GLB AND the procedural Simple 3D bookcase!).
+ */
+export function buildHardwareGuideForStep(
+  sessionId: string,
+  partId: string,
+  overallBox: THREE.Box3
+): HardwareGuideBundle | null {
+  if (sessionId !== "ikea-billy-bookcase" || !isBillyHardwarePart(partId)) {
+    return null;
+  }
+
+  const min = overallBox.min;
+  const max = overallBox.max;
+  const w = Math.max(0.6, max.x - min.x);
+  const h = Math.max(1.2, max.y - min.y);
+  const d = Math.max(0.25, max.z - min.z);
+  const cx = (min.x + max.x) * 0.5;
+  const cy = (min.y + max.y) * 0.5;
+  const cz = (min.z + max.z) * 0.5;
+
+  let kind: HardwareKind = "back-pin";
+  let placements: PinPlacement[] = [];
+  let recommendedCameraPos: THREE.Vector3 | undefined;
+  let simpleHint: Record<LanguageCode, string> = {
+    en: "Push pins into glowing holes →",
+    ms: "Tolak pin ke lubang bercahaya →",
+    zh: "将销钉按入发光孔位 →",
+  };
+
+  if (partId === "billy-wood-dowels") {
+    kind = "wood-dowel";
+    const yLevels = [max.y - h * 0.035, min.y + h * 0.085];
+    const zOffsets = [cz - d * 0.28, cz + d * 0.28];
+    for (const y of yLevels) {
+      for (const z of zOffsets) {
+        placements.push({
+          holePos: new THREE.Vector3(min.x + 0.015, y, z),
+          insertDir: new THREE.Vector3(1, 0, 0),
+          travelDist: 0.42,
+        });
+        placements.push({
+          holePos: new THREE.Vector3(max.x - 0.015, y, z),
+          insertDir: new THREE.Vector3(-1, 0, 0),
+          travelDist: 0.42,
+        });
+      }
+    }
+    recommendedCameraPos = new THREE.Vector3(cx + 2.4, cy + 0.8, cz + 3.2);
+    simpleHint = {
+      en: "Push wooden dowels into side holes →",
+      ms: "Tekan pin kayu ke lubang tepi →",
+      zh: "将木销按入两侧边缘孔位 →",
+    };
+  } else if (partId === "billy-cam-screws") {
+    kind = "cam-screw";
+    const yLevels = [max.y - h * 0.055, min.y + h * 0.11];
+    const zOffsets = [cz - d * 0.24, cz + d * 0.24];
+    for (const y of yLevels) {
+      for (const z of zOffsets) {
+        placements.push({
+          holePos: new THREE.Vector3(min.x + w * 0.045, y, z),
+          insertDir: new THREE.Vector3(-1, 0, 0),
+          travelDist: 0.34,
+        });
+        placements.push({
+          holePos: new THREE.Vector3(max.x - w * 0.045, y, z),
+          insertDir: new THREE.Vector3(1, 0, 0),
+          travelDist: 0.34,
+        });
+      }
+    }
+    recommendedCameraPos = new THREE.Vector3(cx + 2.1, cy + 0.5, cz + 3.1);
+    simpleHint = {
+      en: "Screw 8 metal studs into inside corners →",
+      ms: "Skru 8 skru logam ke penjuru dalam →",
+      zh: "将 8 颗螺杆拧入内侧角落孔位 →",
+    };
+  } else if (partId === "billy-cam-locks-r") {
+    kind = "cam-wheel";
+    const yLevels = [max.y - h * 0.045, min.y + h * 0.1];
+    const zOffsets = [cz - d * 0.24, cz + d * 0.24];
+    for (const y of yLevels) {
+      for (const z of zOffsets) {
+        placements.push({
+          holePos: new THREE.Vector3(max.x - w * 0.11, y, z),
+          insertDir: new THREE.Vector3(0, 1, 0),
+          travelDist: 0.32,
+        });
+      }
+    }
+    recommendedCameraPos = new THREE.Vector3(cx + 2.5, cy + 0.3, cz + 2.8);
+    simpleHint = {
+      en: "Drop 4 round cam locks in & turn clockwise →",
+      ms: "Masukkan 4 roda cam & pusing arah jam →",
+      zh: "放入 4 个偏心锁轮并顺时针拧紧 →",
+    };
+  } else if (partId === "billy-cam-locks-l") {
+    kind = "cam-wheel";
+    const yLevels = [max.y - h * 0.045, min.y + h * 0.1];
+    const zOffsets = [cz - d * 0.24, cz + d * 0.24];
+    for (const y of yLevels) {
+      for (const z of zOffsets) {
+        placements.push({
+          holePos: new THREE.Vector3(min.x + w * 0.11, y, z),
+          insertDir: new THREE.Vector3(0, 1, 0),
+          travelDist: 0.32,
+        });
+      }
+    }
+    recommendedCameraPos = new THREE.Vector3(cx - 2.5, cy + 0.3, cz + 2.8);
+    simpleHint = {
+      en: "Drop 4 round cam locks on left & turn clockwise →",
+      ms: "Masukkan 4 roda cam kiri & pusing arah jam →",
+      zh: "放入左侧 4 个偏心锁轮并顺时针拧紧 →",
+    };
+  } else if (partId === "billy-back-pins") {
+    kind = "back-pin";
+    // 6 real IKEA 151705/06 pins evenly spaced along the TOP BACK EDGE!
+    const pinCount = 6;
+    const topEdgeY = max.y - h * 0.025;
+    const backZ = min.z;
+    for (let i = 0; i < pinCount; i++) {
+      const frac = 0.11 + (i / (pinCount - 1)) * 0.78;
+      placements.push({
+        holePos: new THREE.Vector3(min.x + frac * w, topEdgeY, backZ),
+        insertDir: new THREE.Vector3(0, 0, 1), // push straight forward into back top edge!
+        travelDist: 0.44,
+      });
+    }
+    // Smoothly orbit to top-back 3/4 view so grandma sees all 6 pins going into the top rear edge!
+    recommendedCameraPos = new THREE.Vector3(cx + 1.5, max.y + 0.85, min.z - 2.35);
+    simpleHint = {
+      en: "Push 6 white plugs & pins into top back holes →",
+      ms: "Tolak 6 palam putih & pin ke lubang atas belakang →",
+      zh: "将 6 组白塞与销钉按入顶部后缘孔位 →",
+    };
+  } else if (partId === "billy-wall-brackets") {
+    kind = "wall-bracket";
+    const topCornerY = max.y - h * 0.065;
+    const backZ = min.z;
+    placements = [
+      {
+        holePos: new THREE.Vector3(min.x + w * 0.14, topCornerY, backZ),
+        insertDir: new THREE.Vector3(0, 0, 1),
+        travelDist: 0.42,
+      },
+      {
+        holePos: new THREE.Vector3(max.x - w * 0.14, topCornerY, backZ),
+        insertDir: new THREE.Vector3(0, 0, 1),
+        travelDist: 0.42,
+      },
+    ];
+    recommendedCameraPos = new THREE.Vector3(cx + 1.35, max.y + 0.65, min.z - 2.3);
+    simpleHint = {
+      en: "Lock 2 steel brackets at top back corners →",
+      ms: "Kunci 2 kurungan besi di penjuru atas belakang →",
+      zh: "在顶部后方两角固定 2 个防倾倒角码 →",
+    };
+  } else if (partId === "billy-shelf-pins") {
+    kind = "shelf-pin";
+    // 8 realistic IKEA 131372 shelf pins: 4 on Left inner wall + 4 on Right inner wall
+    const shelfHeights = [min.y + h * 0.36, min.y + h * 0.66];
+    const zOffsets = [cz - d * 0.24, cz + d * 0.26];
+    for (const y of shelfHeights) {
+      for (const z of zOffsets) {
+        placements.push({
+          holePos: new THREE.Vector3(min.x + w * 0.055, y, z),
+          insertDir: new THREE.Vector3(-1, 0, 0), // push left into left wall peg hole
+          travelDist: 0.34,
+        });
+        placements.push({
+          holePos: new THREE.Vector3(max.x - w * 0.055, y, z),
+          insertDir: new THREE.Vector3(1, 0, 0), // push right into right wall peg hole
+          travelDist: 0.34,
+        });
+      }
+    }
+    recommendedCameraPos = new THREE.Vector3(cx + 0.55, cy + 0.25, max.z + 2.55);
+    simpleHint = {
+      en: "Push shelf pins into left & right side holes →",
+      ms: "Tekan pin rak ke lubang sisi kiri & kanan →",
+      zh: "将层板支撑销按入左右侧板孔位 →",
+    };
+  }
+
+  const root = new THREE.Group();
+  const items: AnimatedPinItem[] = [];
+  const focusCenter = new THREE.Vector3();
+
+  placements.forEach((p, idx) => {
+    const dir = p.insertDir.clone().normalize();
+    const travel = p.travelDist ?? 0.4;
+
+    // 1. Glowing target hole marker directly on the wood surface
+    const { group: markerGroup, ringMesh } = buildTargetHoleMarker(p.holePos, dir);
+    root.add(markerGroup);
+
+    // 2. Dotted alignment guide line into the hole
+    root.add(buildGuideTrack(p.holePos, dir, travel));
+
+    // 3. Moving group containing the REALISTIC 3D pin + BOLD green pushing arrow right behind it
+    const movingGroup = new THREE.Group();
+    orientAlongDir(movingGroup, dir);
+
+    const pinMesh = buildRealisticFastenerMesh(kind);
+    movingGroup.add(pinMesh);
+
+    const pushArrow = buildBoldInsertionArrow(0.24, 0x16a34a);
+    // Position arrow cleanly behind the pin head pushing straight toward the hole
+    pushArrow.position.y = kind === "back-pin" ? -0.25 : kind === "cam-wheel" ? -0.09 : -0.24;
+    movingGroup.add(pushArrow);
+
+    movingGroup.position.copy(p.holePos).addScaledVector(dir, -travel);
+    root.add(movingGroup);
+
+    items.push({
+      movingGroup,
+      ringMesh,
+      holePos: p.holePos.clone(),
+      insertDir: dir,
+      travelDist: travel,
+      phaseOffset: idx * 0.08,
+    });
+
+    focusCenter.add(p.holePos);
+  });
+
+  if (placements.length > 0) {
+    focusCenter.divideScalar(placements.length);
+  } else {
+    overallBox.getCenter(focusCenter);
+  }
+
+  return {
+    root,
+    items,
+    focusCenter,
+    recommendedCameraPos,
+    simpleHint,
+  };
+}

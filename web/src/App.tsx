@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Clock, Cpu, Film, Globe, Package, Play, Printer, Square } from "lucide-react";
+import { ArrowLeft, BookOpen, Clock, Cpu, Film, Globe, Package, Play, Printer, Square, Sun } from "lucide-react";
 import { SEEDED_REPAIRS, matchRepairOffline } from "./data/repairs";
 import type { AnalyzeRepairResponse, LanguageCode, RepairSession } from "./types/repair";
 import { ExplodedViewer } from "./components/ExplodedViewer";
@@ -8,6 +8,7 @@ import { StepTimeline } from "./components/StepTimeline";
 import { PrintableFixCard } from "./components/PrintableFixCard";
 import { ManualStudio } from "./components/ManualStudio";
 import { createManualVideoRecorder, type ManualVideoRecorder } from "./lib/manualVideoRecorder";
+import { AlignmentGate, CompletionScreen } from "./components/PartBadge";
 import { UI_COPY, type StudioIntent } from "./lib/i18n";
 
 type AppPage = "start" | "studio";
@@ -97,6 +98,10 @@ export default function App() {
   const [langMenuOpen, setLangMenuOpen] = useState<boolean>(false);
   const [mobileStudioTab, setMobileStudioTab] = useState<"parts" | "print">("parts");
   const [useHi3dMesh, setUseHi3dMesh] = useState<boolean>(true);
+  // Hani's interface pack: alignment gate + completion + Besar & Jelas
+  const [gateOpen, setGateOpen] = useState(false);
+  const [completionOpen, setCompletionOpen] = useState(false);
+  const [besarJelas, setBesarJelas] = useState(false);
   const langMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Built-in APU Saturday A/B User-Test Stopwatch for Hani (#19) Measured Results
@@ -174,13 +179,23 @@ export default function App() {
   }, [activeSession.steps, activeStepIndex, handleSelectStep]);
 
   const handleDoStep = useCallback(() => {
+    // "Before You Screw" gate: confirm orientation before the final (irreversible) snap
+    if (activeStepIndex === activeSession.steps.length - 1 && !gateOpen) {
+      setGateOpen(true);
+      return;
+    }
+    if (activeStepIndex >= activeSession.steps.length - 1 && gateOpen) {
+      setCompletionOpen(true);
+      setGateOpen(false);
+      return;
+    }
     if (activeStepIndex >= activeSession.steps.length - 1) return;
     const currentStepNum = activeSession.steps[activeStepIndex]?.stepNumber;
     if (currentStepNum !== undefined) {
       setCompletedSteps((prev) => (prev.includes(currentStepNum) ? prev : [...prev, currentStepNum]));
     }
     handleSelectStep(activeStepIndex + 1);
-  }, [activeSession.steps, activeStepIndex, handleSelectStep]);
+  }, [activeSession.steps, activeStepIndex, handleSelectStep, gateOpen]);
 
   // Auto-play engine: advances every step like a 3D manual video (combined feature)
   useEffect(() => {
@@ -467,6 +482,27 @@ export default function App() {
             </button>
 
             {/* Top-Right Language Switcher — Earth Icon Only */}
+            {/* Besar & Jelas (Big & Clear) mode: one tap on the header sun */}
+            <button
+              type="button"
+              onClick={() => {
+                setBesarJelas((v) => {
+                  document.documentElement.classList.toggle("besar-jelas", !v);
+                  return !v;
+                });
+              }}
+              aria-pressed={besarJelas}
+              aria-label="Besar & Jelas mode"
+              title="Besar & Jelas (Big & Clear) mode"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                besarJelas
+                  ? "border-warn bg-warn text-white shadow-pill"
+                  : "border-sand bg-oat text-ink hover:border-warn hover:bg-white"
+              }`}
+            >
+              <Sun className="h-4 w-4" />
+            </button>
+
             <div ref={langMenuRef} className="relative">
               <button
                 type="button"
@@ -642,6 +678,45 @@ export default function App() {
             </div>
           </main>
       )}
+
+      {/* Hani's interface pack: alignment gate before the irreversible action */}
+      <AlignmentGate
+        open={gateOpen}
+        question={
+          language === "ms"
+            ? "Adakah tulang menghadap rak?"
+            : language === "zh"
+              ? "筋条是否朝向托架？"
+              : "Is the rib facing the tray?"
+        }
+        yourPartLabel={language === "ms" ? "Bahagian Anda" : language === "zh" ? "你的零件" : "Your Part"}
+        expectedLabel={language === "ms" ? "Dijangka" : language === "zh" ? "预期方向" : "Expected"}
+        notYetLabel={language === "ms" ? "Belum Lagi" : language === "zh" ? "还没有" : "Not yet"}
+        yesLabel={language === "ms" ? "Ya, Rapat" : language === "zh" ? "是，贴合" : "Yes, flush"}
+        onYes={() => {
+          setGateOpen(false);
+          handleDoStep();
+        }}
+        onNotYet={() => {
+          // returns to the same step with the correct face highlighted; never punishes
+          setGateOpen(false);
+        }}
+      />
+
+      {/* Hani's interface pack: completion / evidence screen */}
+      <CompletionScreen
+        open={completionOpen}
+        title={language === "ms" ? "Sudah Baik" : language === "zh" ? "修好了" : "Shelf fixed"}
+        subtitle={activeSession.summary[language]}
+        savedMyr={Math.max(0, activeSession.printableFix.oemReplacementMyr - activeSession.printableFix.estimatedCostMyr)}
+        printMinutes={activeSession.printableFix.printMinutes}
+        filamentGrams={activeSession.printableFix.filamentGrams}
+        savedLabel={language === "ms" ? "JIMAT" : language === "zh" ? "省下" : "SAVED"}
+        printTimeLabel={language === "ms" ? "MASA CETAK" : language === "zh" ? "打印时间" : "PRINT TIME"}
+        filamentLabel="PLA+"
+        reviewLabel={language === "ms" ? "Semak Semula Langkah" : language === "zh" ? "回顾步骤" : "Review steps"}
+        onReview={() => setCompletionOpen(false)}
+      />
     </div>
   );
 }

@@ -8,6 +8,11 @@ import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import type { LanguageCode, RepairSession } from "../types/repair";
 import { computeAutoExplosionVector, computePartOffset } from "../lib/explosionMath";
 import { buildProceduralAssembly } from "../lib/proceduralAssemblies";
+import {
+  buildBoldInsertionArrow,
+  buildHardwareGuideForStep,
+  type HardwareGuideBundle,
+} from "../lib/hardwareGuides";
 import { exportObjectToBinarySTL, triggerBinaryDownload } from "../lib/stlExport";
 import { UI_COPY } from "../lib/i18n";
 
@@ -60,6 +65,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [glbLoading, setGlbLoading] = useState<boolean>(false);
   const [flashArrow, setFlashArrow] = useState<"left" | "right" | null>(null);
+  const [simpleHint, setSimpleHint] = useState<Record<LanguageCode, string> | null>(null);
   const flashTimerRef = useRef<number | null>(null);
 
   const copy = UI_COPY[language];
@@ -96,6 +102,10 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const partsMapRef = useRef<Map<string, PartEntry>>(new Map());
   const floatingLabelRef = useRef<HTMLDivElement | null>(null);
+  const assemblyBoxRef = useRef<THREE.Box3 | null>(null);
+  const hardwareGuideRef = useRef<HardwareGuideBundle | null>(null);
+  const desiredCamPosRef = useRef<THREE.Vector3 | null>(null);
+  const refreshHardwareGuideRef = useRef<((partId: string) => void) | null>(null);
 
   useEffect(() => {
     onRegisterStlExporter((partId: string, filename: string) => {
@@ -144,6 +154,11 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
     controls.dampingFactor = 0.08;
     controls.minDistance = 1.4;
     controls.maxDistance = 13;
+    // If the user drags/rotates manually, stop any automatic camera glide immediately
+    const handleControlsStart = () => {
+      desiredCamPosRef.current = null;
+    };
+    controls.addEventListener("start", handleControlsStart);
     controlsRef.current = controls;
 
     // Bright pure-white gallery studio lighting with soft cast shadows
@@ -187,16 +202,41 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
     const assemblyHolder = new THREE.Group();
     scene.add(assemblyHolder);
 
-    const arrowHelper = new THREE.ArrowHelper(
-      new THREE.Vector3(0, 1, 0),
-      new THREE.Vector3(0, 0, 0),
-      0.8,
-      0x9a5b3d,
-      0.2,
-      0.13
-    );
-    arrowHelper.visible = false;
-    scene.add(arrowHelper);
+    const hardwareGuideHolder = new THREE.Group();
+    scene.add(hardwareGuideHolder);
+
+    // Bold emerald-green 3D directional insertion arrow for board/panel steps
+    const panelArrow = buildBoldInsertionArrow(0.46, 0x16a34a);
+    panelArrow.visible = false;
+    scene.add(panelArrow);
+
+    const rebuildHardwareGuide = (targetPartId: string) => {
+      hardwareGuideHolder.clear();
+      hardwareGuideRef.current = null;
+      const box = assemblyBoxRef.current;
+      if (!box) {
+        setSimpleHint(null);
+        return;
+      }
+      const bundle = buildHardwareGuideForStep(session.id, targetPartId, box);
+      if (bundle) {
+        hardwareGuideHolder.add(bundle.root);
+        hardwareGuideRef.current = bundle;
+        setSimpleHint(bundle.simpleHint);
+        if (bundle.recommendedCameraPos) {
+          desiredCamPosRef.current = bundle.recommendedCameraPos.clone();
+        }
+      } else {
+        setSimpleHint(null);
+        // For backboard step 7, gently show back 3/4 view; otherwise return to front 3/4
+        if (session.id === "ikea-billy-bookcase" && targetPartId === "billy-backboard") {
+          desiredCamPosRef.current = new THREE.Vector3(1.9, 1.3, -3.4);
+        } else if (session.id === "ikea-billy-bookcase") {
+          desiredCamPosRef.current = new THREE.Vector3(...DEFAULT_CAMERA_POS);
+        }
+      }
+    };
+    refreshHardwareGuideRef.current = rebuildHardwareGuide;
 
     const partsMap = new Map<string, PartEntry>();
     partsMapRef.current = partsMap;
@@ -222,6 +262,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
       assemblyHolder.add(rootObj);
 
       const overallBox = new THREE.Box3().setFromObject(rootObj);
+      assemblyBoxRef.current = overallBox.clone();
       const overallCenter = overallBox.getCenter(new THREE.Vector3());
       const partSpecs = new Map(session.parts.map((p) => [p.partId, p]));
 
@@ -315,6 +356,8 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           originalOpacity,
         });
       });
+
+      rebuildHardwareGuide(activePartRef.current);
     };
 
     let cancelled = false;
@@ -419,29 +462,42 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
     const targetVec = new THREE.Vector3();
     const desiredFocus = new THREE.Vector3();
     const partWorldCenter = new THREE.Vector3();
+    const restWorldCenter = new THREE.Vector3();
+    const insertDirVec = new THREE.Vector3();
     const projectedPos = new THREE.Vector3();
     const tempBox = new THREE.Box3();
+    const upAxis = new THREE.Vector3(0, 1, 0);
+    const startTime = performance.now();
     let frameId = 0;
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
+      const elapsedSec = (performance.now() - startTime) * 0.001;
       const pct = explodeRef.current;
       const activeId = activePartRef.current;
       const stepNum = stepNumRef.current;
+      const hwBundle = hardwareGuideRef.current;
+      const hasHwGuide = hwBundle !== null;
 
       let foundActive = false;
 
       partsMap.forEach((entry) => {
-        const isActive = entry.partId === activeId;
+        const isActive = !hasHwGuide && entry.partId === activeId;
+        // On hardware-pin steps, keep the oak bookcase frame calmly assembled so
+        // every realistic pin & glowing target hole sits flush on the exact wood surface!
         const hiddenByFutureStep =
-          entry.introducedAtStep !== undefined && entry.introducedAtStep > stepNum && !isActive;
+          !hasHwGuide &&
+          entry.introducedAtStep !== undefined &&
+          entry.introducedAtStep > stepNum &&
+          !isActive;
 
         const isVisible = !hiddenByFutureStep;
         entry.object.visible = isVisible;
 
         if (!isVisible) return;
 
-        const [ox, oy, oz] = computePartOffset(entry.explodeVec, pct, 1.35);
+        const effectivePct = hasHwGuide ? 0 : pct;
+        const [ox, oy, oz] = computePartOffset(entry.explodeVec, effectivePct, 1.35);
         targetVec.set(entry.restPos.x + ox, entry.restPos.y + oy, entry.restPos.z + oz);
         entry.object.position.lerp(targetVec, 0.14);
 
@@ -457,8 +513,8 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
                 std.emissive.setHex(0x9a5b3d);
                 std.emissiveIntensity = entry.isHi3d ? 0.16 : 0.22;
               }
-            } else if (entry.isHi3d) {
-              // Keep already-assembled Hi3D wood parts solid & photorealistic
+            } else if (entry.isHi3d || hasHwGuide) {
+              // Keep assembled Hi3D wood bookcase solid & crisp behind the realistic 3D pins
               std.opacity = baseOp;
               std.transparent = baseOp < 0.99;
               if (std.emissive) {
@@ -482,24 +538,69 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           tempBox.getCenter(partWorldCenter);
           desiredFocus.copy(partWorldCenter);
 
-          const dir = new THREE.Vector3(...entry.explodeVec);
-          if (dir.lengthSq() > 0.0001) {
-            dir.normalize();
-            arrowHelper.position.copy(partWorldCenter);
-            arrowHelper.setDirection(dir);
-            arrowHelper.visible = true;
+          // Point bold green insertion arrow FROM the floating board STRAIGHT INTO its resting slot!
+          const curOffset = entry.object.position.clone().sub(entry.restPos);
+          if (curOffset.lengthSq() > 0.002) {
+            restWorldCenter.copy(partWorldCenter).sub(curOffset);
+            insertDirVec.copy(restWorldCenter).sub(partWorldCenter).normalize();
+            const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 4.2);
+            panelArrow.position
+              .copy(partWorldCenter)
+              .addScaledVector(insertDirVec, 0.18 + pulse * 0.14);
+            if (insertDirVec.y < -0.9999) {
+              panelArrow.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+            } else {
+              panelArrow.quaternion.setFromUnitVectors(upAxis, insertDirVec);
+            }
+            panelArrow.visible = true;
           } else {
-            arrowHelper.visible = false;
+            panelArrow.visible = false;
           }
         }
       });
 
-      if (!foundActive) {
-        arrowHelper.visible = false;
+      // Animate realistic 3D hardware pins gliding smoothly INTO their glowing target holes
+      if (hwBundle) {
+        panelArrow.visible = false;
+        foundActive = true;
+        partWorldCenter.copy(hwBundle.focusCenter);
+        desiredFocus.copy(hwBundle.focusCenter);
+
+        for (const item of hwBundle.items) {
+          // 2.0-second cycle: glide smoothly into hole (0..0.68), brief seated pause (0.68..0.84), smooth reset
+          const cycle = (elapsedSec * 0.52 + item.phaseOffset) % 1;
+          let progress = 0;
+          if (cycle < 0.68) {
+            const t = cycle / 0.68;
+            progress = t * t * (3 - 2 * t); // smoothstep
+          } else if (cycle < 0.86) {
+            progress = 1;
+          } else {
+            const t = (cycle - 0.86) / 0.14;
+            progress = 1 - t;
+          }
+          const distFromHole = item.travelDist * (1 - progress) + 0.025;
+          item.movingGroup.position
+            .copy(item.holePos)
+            .addScaledVector(item.insertDir, -distFromHole);
+
+          // Pulse glowing green hole ring brighter right as the pin seats!
+          const ringScale = 1 + 0.28 * Math.sin(elapsedSec * 4.5 + item.phaseOffset * 6) + (progress > 0.9 ? 0.18 : 0);
+          item.ringMesh.scale.set(ringScale, ringScale, 1);
+        }
+      } else if (!foundActive) {
+        panelArrow.visible = false;
         desiredFocus.set(0, 0, 0);
       }
 
-      controls.target.lerp(desiredFocus, 0.06);
+      if (desiredCamPosRef.current) {
+        camera.position.lerp(desiredCamPosRef.current, 0.07);
+        if (camera.position.distanceTo(desiredCamPosRef.current) < 0.05) {
+          desiredCamPosRef.current = null;
+        }
+      }
+
+      controls.target.lerp(desiredFocus, 0.07);
       controls.update();
       renderer.render(scene, camera);
 
@@ -533,6 +634,9 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
       renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
       renderer.domElement.removeEventListener("pointerup", handlePointerUp);
       renderer.domElement.removeEventListener("contextmenu", handleContextMenu);
+      controls.removeEventListener("start", handleControlsStart);
+      refreshHardwareGuideRef.current = null;
+      hardwareGuideRef.current = null;
       controls.dispose();
       envRT.dispose();
       pmremGenerator.dispose();
@@ -540,7 +644,13 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
     };
   }, [session, useHi3dMesh]);
 
+  // Refresh realistic 3D hardware pins & hole arrows whenever active step/part changes
+  useEffect(() => {
+    refreshHardwareGuideRef.current?.(activePartId);
+  }, [activePartId, currentStepNumber]);
+
   const handleResetView = () => {
+    desiredCamPosRef.current = null;
     if (cameraRef.current && controlsRef.current) {
       cameraRef.current.position.set(...DEFAULT_CAMERA_POS);
       controlsRef.current.target.set(0, 0, 0);
@@ -599,6 +709,11 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
                     {activePart.partCode ? ` · ${activePart.partCode}` : ""}
                   </div>
                 )}
+                {simpleHint && (
+                  <div className="mt-0.5 text-[11px] font-extrabold text-emerald-700">
+                    {simpleHint[language]}
+                  </div>
+                )}
               </div>
             </div>
             <div className="mx-auto h-3 w-0.5 bg-sage" />
@@ -626,16 +741,16 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           </span>
         </button>
 
-        {/* Right Edge Grey Translucent Arrow (Next) — appears on hover or click */}
+        {/* Right Edge Grey Translucent Arrow (Next / Done) — appears on hover or click */}
         <button
           type="button"
-          disabled={!canDoStep}
           onClick={() => {
             triggerArrowFlash("right");
             onDoStep();
           }}
-          aria-label={copy.nextStepAria}
-          className="group pointer-events-auto absolute inset-y-12 right-0 z-10 flex w-16 items-center justify-end pr-3 focus:outline-none disabled:pointer-events-none sm:w-24"
+          aria-label={canDoStep ? copy.nextStepAria : "Finish and check alignment"}
+          title={canDoStep ? copy.nextStepAria : "Finish and check alignment"}
+          className="group pointer-events-auto absolute inset-y-12 right-0 z-10 flex w-16 items-center justify-end pr-3 focus:outline-none sm:w-24"
         >
           <span
             className={`flex h-12 w-12 items-center justify-center rounded-full bg-neutral-500/35 text-neutral-800 backdrop-blur-sm transition-all duration-200 group-hover:opacity-100 group-active:scale-95 group-active:bg-neutral-600/50 ${
