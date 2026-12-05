@@ -112,7 +112,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
   const hardwareGuideRef = useRef<HardwareGuideBundle | null>(null);
   const panelGuideRef = useRef<PanelGuideSpec | null>(null);
   const desiredCamPosRef = useRef<THREE.Vector3 | null>(null);
-  const refreshHardwareGuideRef = useRef<((partId: string) => void) | null>(null);
+  const refreshHardwareGuideRef = useRef<((partId: string, stepNumber: number) => void) | null>(null);
 
   useEffect(() => {
     onRegisterStlExporter((partId: string, filename: string) => {
@@ -217,7 +217,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
     panelArrow.visible = false;
     scene.add(panelArrow);
 
-    const rebuildHardwareGuide = (targetPartId: string) => {
+    const rebuildHardwareGuide = (targetPartId: string, stepNumber: number) => {
       hardwareGuideHolder.clear();
       hardwareGuideRef.current = null;
       panelGuideRef.current = null;
@@ -226,7 +226,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
         setSimpleHint(null);
         return;
       }
-      const bundle = buildHardwareGuideForStep(session.id, targetPartId, box);
+      const bundle = buildHardwareGuideForStep(session.id, targetPartId, box, stepNumber);
       if (bundle) {
         hardwareGuideHolder.add(bundle.root);
         hardwareGuideRef.current = bundle;
@@ -376,7 +376,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
         });
       });
 
-      rebuildHardwareGuide(activePartRef.current);
+      rebuildHardwareGuide(activePartRef.current, stepNumRef.current);
     };
 
     let cancelled = false;
@@ -526,9 +526,12 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
         // Determine chronological build state:
         //  - Already assembled parts -> solid 100% realistic oak wood
         //  - Not yet assembled parts -> soft translucent ghost so user builds step-by-step!
+        //  - Step 10 (mounting brackets onto wall): softly fade bookcase aside so wall brackets are 100% visible!
         let ghostOpacity: number | null = null;
         if (isBillyGlb) {
-          if (entry.glbRole === "bottom" && stepNum < 3) {
+          if (stepNum === 10) {
+            ghostOpacity = 0.14;
+          } else if (entry.glbRole === "bottom" && stepNum < 3) {
             ghostOpacity = 0.2;
           } else if (entry.glbRole === "frame") {
             if (stepNum <= 2) ghostOpacity = 0.22;
@@ -537,6 +540,8 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           } else if (entry.glbRole === "backboard" && stepNum < 7) {
             ghostOpacity = 0.14;
           }
+        } else if (session.id === "ikea-billy-bookcase" && stepNum === 10) {
+          ghostOpacity = 0.14;
         } else if (entry.introducedAtStep !== undefined && entry.introducedAtStep > stepNum && !isActive) {
           ghostOpacity = 0.16;
         }
@@ -758,7 +763,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
 
   // Refresh realistic 3D hardware pins & hole arrows whenever active step/part changes
   useEffect(() => {
-    refreshHardwareGuideRef.current?.(activePartId);
+    refreshHardwareGuideRef.current?.(activePartId, currentStepNumber);
   }, [activePartId, currentStepNumber]);
 
   const handleResetView = () => {

@@ -6,7 +6,10 @@ export type HardwareKind =
   | "cam-screw"
   | "cam-wheel"
   | "back-pin"
-  | "wall-bracket"
+  | "wall-pencil"
+  | "wall-screw"
+  | "wall-bracket-arm"
+  | "top-lock-screw"
   | "shelf-pin";
 
 interface PinPlacement {
@@ -86,6 +89,19 @@ function buildRealisticFastenerMesh(kind: HardwareKind): THREE.Group {
     color: 0xea6d2f,
     roughness: 0.32,
     metalness: 0.15,
+  });
+  const pencilYellowMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    roughness: 0.45,
+    metalness: 0.05,
+  });
+  const pencilGraphiteMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.6,
+  });
+  const eraserPinkMat = new THREE.MeshStandardMaterial({
+    color: 0xf472b6,
+    roughness: 0.7,
   });
 
   if (kind === "wood-dowel") {
@@ -201,24 +217,100 @@ function buildRealisticFastenerMesh(kind: HardwareKind): THREE.Group {
     dome.scale.set(1, 0.4, 1);
     dome.position.y = -0.205;
     g.add(dome);
-  } else if (kind === "wall-bracket") {
-    // Anti-Tip Steel L-Bracket (106989) + Washer + Screw
-    const vertArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.014), brushedZincMat);
-    vertArm.position.set(0, -0.08, 0);
-    g.add(vertArm);
+  } else if (kind === "wall-pencil") {
+    // Realistic 3D IKEA marking pencil (tip at y=0 pointing into the wall mark!)
+    const graphiteTip = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.028, 12), pencilGraphiteMat);
+    graphiteTip.position.y = -0.014;
+    g.add(graphiteTip);
 
-    const horizArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.014, 0.14), brushedZincMat);
-    horizArm.position.set(0, -0.007, 0.065);
-    g.add(horizArm);
+    const woodCone = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.022, 0.048, 12), birchWoodMat);
+    woodCone.position.y = -0.052;
+    g.add(woodCone);
 
-    const washer = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 10, 18), chromeMat);
-    washer.position.set(0, -0.11, -0.012);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 6), pencilYellowMat);
+    shaft.position.y = -0.186;
+    g.add(shaft);
+
+    const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.026, 16), chromeMat);
+    ferrule.position.y = -0.308;
+    g.add(ferrule);
+
+    const eraser = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.028, 16), eraserPinkMat);
+    eraser.position.y = -0.335;
+    g.add(eraser);
+  } else if (kind === "wall-screw") {
+    // Wall Anchor Screw + Washer (100823) driving horizontally into wall through L-bracket (Step 10)
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.032, 14), chromeMat);
+    tip.position.y = -0.016;
+    g.add(tip);
+
+    const threadShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.12, 14), chromeMat);
+    threadShaft.position.y = -0.09;
+    g.add(threadShaft);
+
+    for (let i = 0; i < 5; i++) {
+      const thread = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.003, 8, 16), brushedZincMat);
+      thread.rotation.x = Math.PI / 2;
+      thread.position.y = -0.035 - i * 0.02;
+      g.add(thread);
+    }
+
+    const washer = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.008, 10, 20), brushedZincMat);
+    washer.rotation.x = Math.PI / 2;
+    washer.position.y = -0.155;
     g.add(washer);
 
-    const screwHead = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.014, 16), warmAccentMat);
-    screwHead.rotation.x = Math.PI / 2;
-    screwHead.position.set(0, -0.11, -0.022);
-    g.add(screwHead);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 0.018, 18), warmAccentMat);
+    head.position.y = -0.172;
+    g.add(head);
+  } else if (kind === "wall-bracket-arm") {
+    // Steel L-Bracket (106989) sliding forward through rear cutout under Top Panel (Step 11)
+    const horizArm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.016, 0.2), brushedZincMat);
+    horizArm.position.set(0, -0.095, 0);
+    // Align arm along +Y since orientAlongDir maps +Y -> insertDir (+Z forward)
+    horizArm.rotation.x = Math.PI / 2;
+    g.add(horizArm);
+
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.095, 0.02), darkSlotMat);
+    slot.position.set(0, -0.075, 0);
+    g.add(slot);
+
+    const wallFlange = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.016, 0.14), chromeMat);
+    wallFlange.position.set(0, -0.195, -0.062);
+    g.add(wallFlange);
+  } else if (kind === "top-lock-screw") {
+    // Top Lock Screw (109041) + Washer (100823) driven STRAIGHT UPWARD into Top Panel underside (Step 12)
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.028, 14), chromeMat);
+    tip.position.y = -0.014;
+    g.add(tip);
+
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.095, 14), chromeMat);
+    shaft.position.y = -0.075;
+    g.add(shaft);
+
+    for (let i = 0; i < 4; i++) {
+      const thread = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0028, 8, 16), brushedZincMat);
+      thread.rotation.x = Math.PI / 2;
+      thread.position.y = -0.032 - i * 0.018;
+      g.add(thread);
+    }
+
+    const washer = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.007, 10, 20), brushedZincMat);
+    washer.rotation.x = Math.PI / 2;
+    washer.position.y = -0.132;
+    g.add(washer);
+
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.018, 18), warmAccentMat);
+    head.position.y = -0.148;
+    g.add(head);
+
+    // Phillips + cross visible on bottom of screw head
+    const slotA = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.006, 0.006), darkSlotMat);
+    slotA.position.y = -0.158;
+    g.add(slotA);
+    const slotB = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.024), darkSlotMat);
+    slotB.position.y = -0.158;
+    g.add(slotB);
   } else if (kind === "shelf-pin") {
     // IKEA 131372 Shelf Support Pin: ribbed peg + curved cradle ledge with locating nub
     const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.022, 0.11, 16), chromeMat);
@@ -542,6 +634,72 @@ export function buildPanelGuideForStep(
 }
 
 /**
+ * Helper: build a clean static steel L-bracket (106989) seated in world space
+ * (vertical arm against wall along -Y, horizontal arm extending forward along +Z)
+ */
+function buildStaticLBracket(pos: THREE.Vector3): THREE.Group {
+  const g = new THREE.Group();
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0xb8c2cf,
+    metalness: 0.82,
+    roughness: 0.28,
+  });
+  const slotMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+
+  // Vertical flange flush against wall
+  const vert = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.15, 0.015), steelMat);
+  vert.position.set(0, -0.075, 0);
+  g.add(vert);
+
+  // Horizontal arm projecting forward (+Z) under Top Panel
+  const horiz = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.015, 0.2), steelMat);
+  horiz.position.set(0, 0, 0.095);
+  g.add(horiz);
+
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 0.1), slotMat);
+  slot.position.set(0, 0, 0.11);
+  g.add(slot);
+
+  g.position.copy(pos);
+  return g;
+}
+
+/**
+ * Helper: clean subtle translucent home wall plane behind the bookcase (Steps 9–12)
+ */
+function buildWallBackdrop(min: THREE.Vector3, max: THREE.Vector3, zPos: number): THREE.Group {
+  const wallGroup = new THREE.Group();
+  const w = Math.max(2.2, (max.x - min.x) * 2.1);
+  const h = Math.max(2.8, (max.y - min.y) * 1.12);
+  const cx = (min.x + max.x) * 0.5;
+  const cy = (min.y + max.y) * 0.5 + 0.06;
+
+  const wallMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshStandardMaterial({
+      color: 0xebe5da,
+      roughness: 0.92,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+    })
+  );
+  wallMesh.position.set(cx, cy, zPos);
+  wallGroup.add(wallMesh);
+
+  // Subtle wall outline border so grandma clearly recognizes "THIS IS YOUR ROOM WALL"
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, h)),
+    new THREE.LineBasicMaterial({ color: 0xc4b8a5 })
+  );
+  edges.position.copy(wallMesh.position);
+  wallGroup.add(edges);
+
+  return wallGroup;
+}
+
+/**
  * Builds realistic 3D pins + glowing target holes + animated insertion arrows
  * dynamically anchored to the loaded bookcase's exact bounding box (works for BOTH
  * the Hi3D 4K oak split GLB AND the procedural Simple 3D bookcase!).
@@ -549,7 +707,8 @@ export function buildPanelGuideForStep(
 export function buildHardwareGuideForStep(
   sessionId: string,
   partId: string,
-  overallBox: THREE.Box3
+  overallBox: THREE.Box3,
+  stepNumber = 1
 ): HardwareGuideBundle | null {
   if (sessionId !== "ikea-billy-bookcase" || !isBillyHardwarePart(partId)) {
     return null;
@@ -566,6 +725,7 @@ export function buildHardwareGuideForStep(
 
   let kind: HardwareKind = "back-pin";
   let placements: PinPlacement[] = [];
+  const staticExtras: THREE.Object3D[] = [];
   let recommendedCameraPos: THREE.Vector3 | undefined;
   let simpleHint: Record<LanguageCode, string> = {
     en: "Push pins into glowing holes →",
@@ -681,27 +841,111 @@ export function buildHardwareGuideForStep(
       zh: "将 6 组白塞与销钉按入顶部后缘孔位 →",
     };
   } else if (partId === "billy-wall-brackets") {
-    kind = "wall-bracket";
-    const topCornerY = max.y - h * 0.065;
-    const backZ = min.z;
-    placements = [
-      {
-        holePos: new THREE.Vector3(min.x + w * 0.14, topCornerY, backZ),
-        insertDir: new THREE.Vector3(0, 0, 1),
-        travelDist: 0.42,
-      },
-      {
-        holePos: new THREE.Vector3(max.x - w * 0.14, topCornerY, backZ),
-        insertDir: new THREE.Vector3(0, 0, 1),
-        travelDist: 0.42,
-      },
-    ];
-    recommendedCameraPos = new THREE.Vector3(cx + 1.35, max.y + 0.65, min.z - 2.3);
-    simpleHint = {
-      en: "Lock 2 steel brackets at top back corners →",
-      ms: "Kunci 2 kurungan besi di penjuru atas belakang →",
-      zh: "在顶部后方两角固定 2 个防倾倒角码 →",
-    };
+    // Official IKEA BILLY Manual AA-2289105-4 Pages 13–14:
+    // Each of Steps 9, 10, 11, and 12 has its own exact physical action!
+    const topUnderY = max.y - h * 0.06;
+    const leftX = min.x + w * 0.16;
+    const rightX = max.x - w * 0.16;
+    const wallZ = min.z - 0.08;
+
+    staticExtras.push(buildWallBackdrop(min, max, wallZ));
+
+    if (stepNumber === 9) {
+      // STEP 9 (Page 13 top): Stand bookcase against wall & mark 2× wall spots with a PENCIL
+      // through the top inside rear cutouts!
+      kind = "wall-pencil";
+      placements = [
+        {
+          holePos: new THREE.Vector3(leftX, topUnderY, min.z + 0.02),
+          insertDir: new THREE.Vector3(0, 0, -1), // reach from FRONT straight back to wall!
+          travelDist: 0.36,
+        },
+        {
+          holePos: new THREE.Vector3(rightX, topUnderY, min.z + 0.02),
+          insertDir: new THREE.Vector3(0, 0, -1),
+          travelDist: 0.36,
+        },
+      ];
+      recommendedCameraPos = new THREE.Vector3(cx + 0.45, max.y - h * 0.08, max.z + 2.35);
+      simpleHint = {
+        en: "Mark 2 wall spots with a pencil through top back cutouts →",
+        ms: "Tanda 2 titik di dinding dengan pensel melalui lubang atas belakang →",
+        zh: "用铅笔透过顶部后方两个缺口在墙面做标记 →",
+      };
+    } else if (stepNumber === 10) {
+      // STEP 10 (Page 13 bottom): Screw 2× steel L-brackets (106989) + washers (100823)
+      // horizontally BACKWARD into the wall at the pencil marks!
+      kind = "wall-screw";
+      const wallMountZ = min.z - 0.065;
+      staticExtras.push(buildStaticLBracket(new THREE.Vector3(leftX, topUnderY + 0.06, wallMountZ)));
+      staticExtras.push(buildStaticLBracket(new THREE.Vector3(rightX, topUnderY + 0.06, wallMountZ)));
+      placements = [
+        {
+          holePos: new THREE.Vector3(leftX, topUnderY - 0.01, wallMountZ + 0.01),
+          insertDir: new THREE.Vector3(0, 0, -1), // screw horizontally into wall!
+          travelDist: 0.36,
+        },
+        {
+          holePos: new THREE.Vector3(rightX, topUnderY - 0.01, wallMountZ + 0.01),
+          insertDir: new THREE.Vector3(0, 0, -1),
+          travelDist: 0.36,
+        },
+      ];
+      recommendedCameraPos = new THREE.Vector3(cx + 1.15, max.y + 0.25, max.z + 2.4);
+      simpleHint = {
+        en: "Screw 2 L-brackets & washers firmly into the wall →",
+        ms: "Skru 2 kurungan L & sesendal kuat pada dinding →",
+        zh: "将 2 个 L 形角码与垫片水平拧紧固定在墙面 →",
+      };
+    } else if (stepNumber === 11) {
+      // STEP 11 (Page 14 top): Push bookcase against wall so both horizontal L-bracket arms
+      // slide FORWARD (+Z) cleanly through the top rear cutouts under the Top Panel!
+      kind = "wall-bracket-arm";
+      placements = [
+        {
+          holePos: new THREE.Vector3(leftX, topUnderY + 0.03, min.z + 0.22),
+          insertDir: new THREE.Vector3(0, 0, 1), // bracket arm pokes forward through cutout!
+          travelDist: 0.3,
+        },
+        {
+          holePos: new THREE.Vector3(rightX, topUnderY + 0.03, min.z + 0.22),
+          insertDir: new THREE.Vector3(0, 0, 1),
+          travelDist: 0.3,
+        },
+      ];
+      recommendedCameraPos = new THREE.Vector3(cx + 0.55, max.y - h * 0.14, max.z + 2.25);
+      simpleHint = {
+        en: "Push bookcase to wall so both L-brackets slide through cutouts →",
+        ms: "Tolak rak ke dinding supaya kurungan L masuk melalui lubang →",
+        zh: "将书柜推靠墙面，使 2 个角码臂穿过后方缺口 →",
+      };
+    } else {
+      // STEP 12 (Page 14 bottom): Drive 2× screws (109041) + washers (100823) STRAIGHT UPWARD (+Y)
+      // through the seated L-bracket slots into the underside of the Top Panel!
+      kind = "top-lock-screw";
+      const bracketY = max.y - h * 0.032;
+      staticExtras.push(buildStaticLBracket(new THREE.Vector3(leftX, bracketY, min.z)));
+      staticExtras.push(buildStaticLBracket(new THREE.Vector3(rightX, bracketY, min.z)));
+      placements = [
+        {
+          holePos: new THREE.Vector3(leftX, bracketY - 0.01, min.z + 0.12),
+          insertDir: new THREE.Vector3(0, 1, 0), // drive STRAIGHT UP into Top Panel underside!
+          travelDist: 0.34,
+        },
+        {
+          holePos: new THREE.Vector3(rightX, bracketY - 0.01, min.z + 0.12),
+          insertDir: new THREE.Vector3(0, 1, 0),
+          travelDist: 0.34,
+        },
+      ];
+      // Look slightly UP from inside front so grandma clearly sees the screws going UP into the top board!
+      recommendedCameraPos = new THREE.Vector3(cx + 0.5, max.y - h * 0.36, max.z + 2.15);
+      simpleHint = {
+        en: "Screw 2 screws & washers UPWARD into Top Panel underside ↑",
+        ms: "Skru 2 skru & sesendal KE ATAS ke bawah Panel Atas ↑",
+        zh: "将 2 颗螺钉与垫片向上拧入顶板底面锁紧 ↑",
+      };
+    }
   } else if (partId === "billy-shelf-pins") {
     kind = "shelf-pin";
     // 8 realistic IKEA 131372 shelf pins: 4 on Left inner wall + 4 on Right inner wall
@@ -730,6 +974,9 @@ export function buildHardwareGuideForStep(
   }
 
   const root = new THREE.Group();
+  for (const extra of staticExtras) {
+    root.add(extra);
+  }
   const items: AnimatedPinItem[] = [];
   const focusCenter = new THREE.Vector3();
 
@@ -737,7 +984,7 @@ export function buildHardwareGuideForStep(
     const dir = p.insertDir.clone().normalize();
     const travel = p.travelDist ?? 0.4;
 
-    // 1. Glowing target hole marker directly on the wood surface
+    // 1. Glowing target hole marker directly on the wood/wall surface
     const { group: markerGroup, ringMesh } = buildTargetHoleMarker(p.holePos, dir);
     root.add(markerGroup);
 
@@ -752,8 +999,17 @@ export function buildHardwareGuideForStep(
     movingGroup.add(pinMesh);
 
     const pushArrow = buildBoldInsertionArrow(0.24, 0x16a34a);
-    // Position arrow cleanly behind the pin head pushing straight toward the hole
-    pushArrow.position.y = kind === "back-pin" ? -0.25 : kind === "cam-wheel" ? -0.09 : -0.24;
+    // Position arrow cleanly behind the pin/pencil/screw head pushing straight toward the hole
+    pushArrow.position.y =
+      kind === "wall-pencil"
+        ? -0.37
+        : kind === "back-pin"
+        ? -0.25
+        : kind === "cam-wheel"
+        ? -0.09
+        : kind === "top-lock-screw" || kind === "wall-screw"
+        ? -0.2
+        : -0.24;
     movingGroup.add(pushArrow);
 
     movingGroup.position.copy(p.holePos).addScaledVector(dir, -travel);
