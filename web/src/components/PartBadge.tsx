@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useCallback, useEffect } from "react";
+import { Volume2 } from "lucide-react";
+import type { LanguageCode } from "../types/repair";
 
 /**
  * Hani's part-badge system (interface pack, page 2):
@@ -162,11 +164,67 @@ export const AlignmentGate: React.FC<AlignmentGateProps> = ({
 };
 
 /**
- * The completion / evidence screen (page 9): object fixed, money saved,
- * filament used, minutes printed. Calm confirmation — no confetti.
+ * Play a warm, cheerful chime fanfare + spoken "Congratulations!" voice in EN / BM / 中文.
+ * Works 100% offline using Web Audio API + Web Speech API.
+ */
+function playCongratsCelebration(language: LanguageCode) {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+      const now = ctx.currentTime;
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.11 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.45);
+      });
+      window.setTimeout(() => {
+        ctx.close().catch(() => {});
+      }, 1500);
+    }
+  } catch {
+    // Ignore audio context block on restricted browsers
+  }
+
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const text =
+        language === "ms"
+          ? "Tahniah! Pemasangan anda sudah siap!"
+          : language === "zh"
+            ? "恭喜你！组装已经全部完成了！"
+            : "Congratulations! You completed the assembly!";
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = language === "ms" ? "ms-MY" : language === "zh" ? "zh-CN" : "en-US";
+      utter.rate = 0.96;
+      utter.pitch = 1.06;
+      window.speechSynthesis.speak(utter);
+    }
+  } catch {
+    // Ignore speech synthesis failures
+  }
+}
+
+/**
+ * The completion screen: Stamp of Completion + Congratulations voice/chime audio.
+ * Only displays 3D-print savings if the user actually downloaded an .STL file.
  */
 interface CompletionScreenProps {
   open: boolean;
+  language: LanguageCode;
+  showPrintSavings: boolean;
   title: string;
   subtitle: string;
   savedMyr: number;
@@ -181,6 +239,8 @@ interface CompletionScreenProps {
 
 export const CompletionScreen: React.FC<CompletionScreenProps> = ({
   open,
+  language,
+  showPrintSavings,
   title,
   subtitle,
   savedMyr,
@@ -192,35 +252,90 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
   reviewLabel,
   onReview,
 }) => {
+  const replayCongrats = useCallback(() => {
+    playCongratsCelebration(language);
+  }, [language]);
+
+  useEffect(() => {
+    if (!open) return;
+    playCongratsCelebration(language);
+    return () => {
+      try {
+        window.speechSynthesis?.cancel();
+      } catch {
+        // no-op
+      }
+    };
+  }, [open, language]);
+
   if (!open) return null;
+
+  const stampMain =
+    language === "ms" ? "SIAP!" : language === "zh" ? "已完成!" : "COMPLETED";
+  const stampSub =
+    language === "ms"
+      ? "DISAHKAN PASANG3D"
+      : language === "zh"
+        ? "PASANG3D 组装认证"
+        : "PASANG3D VERIFIED";
+  const replayLabel =
+    language === "ms"
+      ? "Main Semula Ucapan Tahniah"
+      : language === "zh"
+        ? "重播恭喜语音"
+        : "Replay Congrats Audio";
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ivory p-4">
-      <div className="w-full max-w-md text-center">
-        <h2 className="text-2xl font-black text-ink">{title}</h2>
-        <p className="mt-1 text-sm text-taupe-dark">{subtitle}</p>
-        <div className="mx-auto mt-6 flex h-20 w-20 items-center justify-center rounded-full bg-sage shadow-editorial">
-          <svg viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="white" strokeWidth={3}>
-            <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ivory/95 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-3xl border border-sand bg-white p-7 text-center shadow-editorial">
+        <h2 className="text-2xl font-black tracking-tight text-ink">{title}</h2>
+        <p className="mt-1.5 text-sm font-medium text-taupe-dark">{subtitle}</p>
+
+        {/* Official Circular Stamp of Completion */}
+        <div className="mx-auto my-6 flex h-40 w-40 -rotate-6 flex-col items-center justify-center rounded-full border-[5px] border-double border-sage bg-sage-light/70 p-3 shadow-lg ring-4 ring-sage/15">
+          <span className="text-[9px] font-black uppercase tracking-[0.18em] text-sage-dark">
+            {stampSub}
+          </span>
+          <div className="my-1.5 flex h-12 w-12 items-center justify-center rounded-full bg-sage text-white shadow-sm">
+            <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="white" strokeWidth={3.2}>
+              <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+          <span className="text-base font-black tracking-widest text-sage-dark">{stampMain}</span>
         </div>
-        <div className="mt-6 grid grid-cols-3 gap-3 rounded-3xl bg-white p-4 shadow-editorial">
-          <div>
-            <p className="text-xl font-black text-sage-dark">RM {savedMyr.toFixed(2)}</p>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{savedLabel}</p>
+
+        {/* Replay Congrats Audio Button */}
+        <button
+          type="button"
+          onClick={replayCongrats}
+          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-sage/35 bg-sage-light px-4 py-2 text-xs font-extrabold text-sage-dark transition hover:bg-sage hover:text-white"
+        >
+          <Volume2 className="h-4 w-4" />
+          {replayLabel}
+        </button>
+
+        {/* Show RM Savings / Print Time ONLY if user downloaded the 3D print (.STL) */}
+        {showPrintSavings && (
+          <div className="mt-5 grid grid-cols-3 gap-3 rounded-2xl border border-sand/80 bg-ivory p-4">
+            <div>
+              <p className="text-xl font-black text-sage-dark">RM {savedMyr.toFixed(2)}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{savedLabel}</p>
+            </div>
+            <div>
+              <p className="text-xl font-black text-sage-dark">{printMinutes}m</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{printTimeLabel}</p>
+            </div>
+            <div>
+              <p className="text-xl font-black text-sage-dark">{filamentGrams}g</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{filamentLabel}</p>
+            </div>
           </div>
-          <div>
-            <p className="text-xl font-black text-sage-dark">{printMinutes}m</p>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{printTimeLabel}</p>
-          </div>
-          <div>
-            <p className="text-xl font-black text-sage-dark">{filamentGrams}g</p>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-taupe-dark">{filamentLabel}</p>
-          </div>
-        </div>
+        )}
+
         <button
           type="button"
           onClick={onReview}
-          className="mt-6 w-full rounded-2xl border-2 border-sand bg-white px-6 py-4 text-sm font-black text-ink transition hover:bg-oat"
+          className="mt-6 w-full rounded-2xl border-2 border-sand bg-white px-6 py-3.5 text-sm font-black text-ink transition hover:bg-oat"
         >
           {reviewLabel}
         </button>

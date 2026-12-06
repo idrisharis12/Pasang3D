@@ -948,9 +948,33 @@ export function buildHardwareGuideForStep(
     }
   } else if (partId === "billy-shelf-pins") {
     kind = "shelf-pin";
-    // 8 realistic IKEA 131372 shelf pins: 4 on Left inner wall + 4 on Right inner wall
-    const shelfHeights = [min.y + h * 0.36, min.y + h * 0.66];
+    // Show the real vertical IKEA peg-hole rows on both inner side walls so grandma sees
+    // ALL the peg holes and IMMEDIATELY spots the exact glowing green target holes!
+    const pegHoleDotMat = new THREE.MeshBasicMaterial({ color: 0x3f3428 });
+    const pegGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12);
     const zOffsets = [cz - d * 0.24, cz + d * 0.26];
+    const pegRows = 12;
+    for (let r = 0; r < pegRows; r++) {
+      const y = min.y + h * (0.16 + (r / (pegRows - 1)) * 0.72);
+      for (const z of zOffsets) {
+        const leftDot = new THREE.Mesh(pegGeo, pegHoleDotMat);
+        leftDot.rotation.z = Math.PI / 2;
+        leftDot.position.set(min.x + w * 0.056, y, z);
+        staticExtras.push(leftDot);
+
+        const rightDot = new THREE.Mesh(pegGeo, pegHoleDotMat);
+        rightDot.rotation.z = Math.PI / 2;
+        rightDot.position.set(max.x - w * 0.056, y, z);
+        staticExtras.push(rightDot);
+      }
+    }
+
+    // 8 realistic IKEA 131372 shelf pins: 4 on Left inner wall + 4 on Right inner wall
+    // aligned directly onto exact peg holes (row 3 and row 8 -> matching heights!)
+    const shelfHeights = [
+      min.y + h * (0.16 + (3 / (pegRows - 1)) * 0.72),
+      min.y + h * (0.16 + (8 / (pegRows - 1)) * 0.72),
+    ];
     for (const y of shelfHeights) {
       for (const z of zOffsets) {
         placements.push({
@@ -967,9 +991,9 @@ export function buildHardwareGuideForStep(
     }
     recommendedCameraPos = new THREE.Vector3(cx + 0.55, cy + 0.25, max.z + 2.55);
     simpleHint = {
-      en: "Push shelf pins into left & right side holes →",
-      ms: "Tekan pin rak ke lubang sisi kiri & kanan →",
-      zh: "将层板支撑销按入左右侧板孔位 →",
+      en: "Push 8 pins into the glowing matching holes (left & right) →",
+      ms: "Tekan 8 pin ke lubang bercahaya yang sama tinggi (kiri & kanan) →",
+      zh: "将 8 颗支撑销按入左右同一高度的发光孔位 →",
     };
   }
 

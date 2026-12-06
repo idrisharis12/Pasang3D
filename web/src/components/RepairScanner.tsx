@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
 import {
   BookOpen,
   Camera,
   Flashlight,
   ImagePlus,
-  QrCode,
   RotateCcw,
   ScanLine,
   Search,
@@ -52,11 +50,9 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
   const [imageBase64, setImageBase64] = useState<string | undefined>(undefined);
 
   // TnG-style live viewfinder state
-  const [scannerTab, setScannerTab] = useState<"scan" | "qr">("scan");
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [torchOn, setTorchOn] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -96,7 +92,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
   };
 
   useEffect(() => {
-    if (scannerTab === "scan" && !imageBase64) {
+    if (!imageBase64) {
       startCamera();
     } else {
       stopCameraStream();
@@ -105,20 +101,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
       stopCameraStream();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scannerTab, imageBase64]);
-
-  // Generate QR code for the "Show QR" tab inside the TnG scanner
-  useEffect(() => {
-    const targetCase = intent === "assembly" ? "ikea-billy-bookcase" : activeSessionId;
-    const shareUrl = `${window.location.origin}${window.location.pathname}?case=${encodeURIComponent(targetCase)}`;
-    QRCode.toDataURL(shareUrl, {
-      width: 210,
-      margin: 1,
-      color: { dark: "#181512", light: "#FFFFFF" },
-    })
-      .then(setQrDataUrl)
-      .catch(() => setQrDataUrl(""));
-  }, [intent, activeSessionId]);
+  }, [imageBase64]);
 
   const handleToggleTorch = async () => {
     const next = !torchOn;
@@ -221,44 +204,23 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
         </button>
       </div>
 
-      {/* LEFT: Touch 'n Go eWallet-Inspired Scan & QR Frame */}
+      {/* LEFT: Touch 'n Go eWallet-Inspired Scan Frame */}
       <section className="overflow-hidden rounded-[28px] border border-sand bg-[#0E0F10] text-white shadow-2xl sm:rounded-[32px] lg:col-span-5">
         {/* TnG-Style Top Bar (Themed in Pasang3D Sage) */}
         <div className="flex items-center justify-between bg-gradient-to-r from-sage-dark via-sage to-sage-dark px-5 py-3.5">
           <div className="flex items-center gap-2">
             <ScanLine className="h-4 w-4 text-ivory" />
-            <span className="text-sm font-extrabold tracking-wide text-white">
-              {scannerTab === "scan" ? "Scan" : copy.startPageQrTitle}
-            </span>
+            <span className="text-sm font-extrabold tracking-wide text-white">Scan</span>
           </div>
-          <div className="inline-flex rounded-full bg-black/25 p-0.5 text-[11px] font-bold">
-            <button
-              type="button"
-              onClick={() => setScannerTab("scan")}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition ${
-                scannerTab === "scan" ? "bg-white text-ink shadow-sm" : "text-white/80 hover:text-white"
-              }`}
-            >
-              <Camera className="h-3 w-3" />
-              Scan
-            </button>
-            <button
-              type="button"
-              onClick={() => setScannerTab("qr")}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition ${
-                scannerTab === "qr" ? "bg-white text-ink shadow-sm" : "text-white/80 hover:text-white"
-              }`}
-            >
-              <QrCode className="h-3 w-3" />
-              QR
-            </button>
-          </div>
+          <span className="rounded-full bg-black/20 px-2.5 py-0.5 text-[10px] font-bold text-white/90">
+            Photo / PDF
+          </span>
         </div>
 
         {/* Dark Viewfinder Body */}
         <div className="relative flex min-h-[390px] flex-col items-center justify-between px-4 py-5 sm:min-h-[430px] sm:px-5 sm:py-6">
           {/* Live Camera Feed Background */}
-          {scannerTab === "scan" && !imageBase64 && (
+          {!imageBase64 && (
             <video
               ref={videoRef}
               autoPlay
@@ -275,11 +237,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
 
           {/* Top Prompt Label */}
           <p className="relative z-10 text-center text-xs font-semibold tracking-wide text-white/95">
-            {scannerTab === "qr"
-              ? copy.startPageQrDesc
-              : imageBase64
-              ? imageName
-              : "Scan Barcode, QR Code, Manual or Broken Part"}
+            {imageBase64 ? imageName : "Scan Manual or Broken Part"}
           </p>
 
           {/* Center Square Reticle with 4 TnG Corner Brackets */}
@@ -290,19 +248,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
             <span className="pointer-events-none absolute bottom-0 left-0 h-8 w-8 rounded-bl-xl border-b-4 border-l-4 border-[#8FB898]" />
             <span className="pointer-events-none absolute bottom-0 right-0 h-8 w-8 rounded-br-xl border-b-4 border-r-4 border-[#8FB898]" />
 
-            {scannerTab === "qr" ? (
-              <div className="rounded-2xl bg-white p-2.5 shadow-xl">
-                {qrDataUrl ? (
-                  <img
-                    src={qrDataUrl}
-                    alt="Mobile 3D preview QR code"
-                    className="h-[172px] w-[172px] rounded-xl"
-                  />
-                ) : (
-                  <div className="h-[172px] w-[172px] animate-pulse rounded-xl bg-oat" />
-                )}
-              </div>
-            ) : imageBase64 ? (
+            {imageBase64 ? (
               <div className="relative h-[190px] w-[190px] overflow-hidden rounded-2xl border border-white/25 bg-black/50">
                 {imageBase64.startsWith("data:image/") ? (
                   <img
@@ -311,7 +257,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-white">
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-3 text-center text-white">
                     <BookOpen className="h-8 w-8 text-[#8FB898]" />
                     <span className="text-xs font-bold">PDF Manual Ready</span>
                   </div>
@@ -350,9 +296,9 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
             )}
           </div>
 
-          {/* Bottom Controls (Torch + Snap + Full-Width "Scan From Gallery" Pill) */}
+          {/* Bottom Controls (Torch + Snap + Full-Width "Scan From Gallery" / Immediate Submit Pill) */}
           <div className="relative z-10 flex w-full flex-col items-center gap-3.5">
-            {scannerTab === "scan" && !imageBase64 && (
+            {!imageBase64 && (
               <div className="flex items-center gap-4">
                 <button
                   type="button"
@@ -379,7 +325,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
               </div>
             )}
 
-            {imageBase64 && scannerTab === "scan" ? (
+            {imageBase64 ? (
               <div className="flex w-full gap-2">
                 <button
                   type="button"
@@ -393,10 +339,16 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
                   type="button"
                   disabled={isAnalyzing}
                   onClick={() => handleSubmit()}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-sage px-4 py-3 text-xs font-bold text-white shadow-lg transition hover:bg-sage-dark disabled:opacity-60"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-lg transition hover:bg-emerald-700 disabled:opacity-60"
                 >
                   {isAnalyzing ? <Sparkles className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  {isAnalyzing ? copy.analyzing : copy.cameraUseAndSendBtn}
+                  {isAnalyzing
+                    ? copy.analyzing
+                    : language === "ms"
+                      ? "Hantar & Mula 3D"
+                      : language === "zh"
+                        ? "提交并打开 3D"
+                        : "Submit & Start 3D"}
                 </button>
               </div>
             ) : (
