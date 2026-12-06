@@ -89,6 +89,7 @@ export default function App() {
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [lastTelemetry, setLastTelemetry] = useState<string | null>("Instant Cache · <5ms");
   const [stlStatus, setStlStatus] = useState<string | null>(null);
+  const [hasDownloadedStl, setHasDownloadedStl] = useState<boolean>(false);
   // Auto-play the 3D manual like a video + .webm recording (combined feature)
   const [isPlayingManual, setIsPlayingManual] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -149,6 +150,7 @@ export default function App() {
     setExplodePct(session.steps[0]?.recommendedExplodePct ?? 0.35);
     setActivePartId(session.steps[0]?.targetPartId ?? session.parts[0]?.partId ?? "");
     setStlStatus(null);
+    setHasDownloadedStl(false);
     setPage("studio");
   }, []);
 
@@ -354,6 +356,7 @@ export default function App() {
     const filename = `${activeSession.id}-${targetId}.stl`;
     const ok = stlExporterRef.current?.(targetId, filename);
     if (ok) {
+      setHasDownloadedStl(true);
       setStlStatus(`Exported binary ${filename} — ready for OrcaSlicer / Bambu Studio.`);
     } else {
       setStlStatus("3D part mesh not ready yet; wait a second and retry.");
@@ -708,23 +711,25 @@ export default function App() {
         }}
       />
 
-      {/* Completion / savings summary screen */}
+      {/* Completion Stamp + Congrats Audio (shows 3D print savings ONLY if user downloaded .STL) */}
       <CompletionScreen
         open={completionOpen}
+        language={language}
+        showPrintSavings={hasDownloadedStl}
         title={
-          activeSession.id === "ikea-billy-bookcase"
-            ? language === "ms"
-              ? "Rak Buku Siap Dipasang!"
-              : language === "zh"
-                ? "书柜组装完成！"
-                : "Bookcase Complete!"
-            : language === "ms"
-              ? "Sudah Baik!"
-              : language === "zh"
-                ? "修好了！"
-                : "Repair Complete!"
+          language === "ms"
+            ? "Tahniah! Sudah Siap!"
+            : language === "zh"
+              ? "恭喜你！全部完成了！"
+              : "Congratulations!"
         }
-        subtitle={activeSession.summary[language]}
+        subtitle={
+          language === "ms"
+            ? `Anda berjaya menyiapkan ${activeSession.applianceName}!`
+            : language === "zh"
+              ? `你已顺利完成 ${activeSession.applianceName}！`
+              : `You completed ${activeSession.applianceName} — great job!`
+        }
         savedMyr={Math.max(0, activeSession.printableFix.oemReplacementMyr - activeSession.printableFix.estimatedCostMyr)}
         printMinutes={activeSession.printableFix.printMinutes}
         filamentGrams={activeSession.printableFix.filamentGrams}
