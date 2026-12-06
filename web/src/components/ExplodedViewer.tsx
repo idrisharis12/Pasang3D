@@ -48,6 +48,7 @@ interface PartEntry {
   glbRole?: BillyGlbRole;
   meshes: THREE.Mesh[];
   originalOpacity: Map<THREE.Material, number>;
+  originalColor: Map<THREE.Material, THREE.Color>;
 }
 
 const DEFAULT_CAMERA_POS: [number, number, number] = [3.1, 2.0, 4.1];
@@ -303,11 +304,12 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
 
         const meshes: THREE.Mesh[] = [];
         const originalOpacity = new Map<THREE.Material, number>();
+        const originalColor = new Map<THREE.Material, THREE.Color>();
         const maxAniso = renderer.capabilities.getMaxAnisotropy();
         const configureMaterial = (mat: THREE.Material) => {
           const cloned = mat.clone();
+          const std = cloned as THREE.MeshStandardMaterial;
           if (isHi3dGlb) {
-            const std = cloned as THREE.MeshStandardMaterial;
             // Hi3D Split-to-Print embeds pastel part-ID vertex colors (COLOR_0) on top of
             // the real 4K V3.0 wood PBR baseColorTexture. Disabling vertexColors reveals
             // the authentic photorealistic oak wood texture on every split part.
@@ -327,6 +329,9 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
             std.needsUpdate = true;
           }
           originalOpacity.set(cloned, cloned.opacity);
+          if (std.color) {
+            originalColor.set(cloned, std.color.clone());
+          }
           return cloned;
         };
 
@@ -373,6 +378,7 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           glbRole,
           meshes,
           originalOpacity,
+          originalColor,
         });
       });
 
@@ -542,10 +548,10 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           }
         } else if (session.id === "ikea-lack-cam-bracket" && entry.isHi3d) {
           // True step-by-step translucent build for IKEA LACK Side Table (AA-207276-4):
-          // Steps 1-2: translucent outline so 4 double-ended screws & twisting legs stand out clearly
+          // Steps 1-2: unattached legs render as soft translucent grey glass ghost while tabletop is solid
           // Step 3: semi-solid so printable Corner L-Brace pops clearly in the inner corner
           // Step 4: 100% solid finished white IKEA LACK table!
-          if (stepNum <= 2) ghostOpacity = 0.24;
+          if (stepNum <= 2) ghostOpacity = 0.16;
           else if (stepNum === 3) ghostOpacity = 0.72;
         } else if (session.id === "ikea-billy-bookcase" && stepNum === 10) {
           ghostOpacity = 0.14;
@@ -595,11 +601,18 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           for (const m of mats) {
             const std = m as THREE.MeshStandardMaterial;
             const baseOp = entry.originalOpacity.get(m) ?? 1;
+            const baseColor = entry.originalColor.get(m);
+            const prevTransparent = std.transparent;
+
             if (ghostOpacity !== null) {
-              // Not-yet-assembled part: translucent ghost silhouette
+              // Not-yet-attached part: true translucent ghost silhouette (tinted softly so
+              // white furniture like IKEA LACK is clearly readable as translucent on white!)
               std.opacity = ghostOpacity;
               std.transparent = true;
               std.depthWrite = false;
+              if (std.color) {
+                std.color.setHex(0x94a3b8);
+              }
               if (std.emissive) {
                 std.emissive.setHex(0x000000);
                 std.emissiveIntensity = 0;
@@ -608,15 +621,21 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
               std.opacity = Math.max(baseOp, 0.98);
               std.transparent = std.opacity < 0.99;
               std.depthWrite = true;
+              if (std.color && baseColor) {
+                std.color.copy(baseColor);
+              }
               if (std.emissive) {
                 std.emissive.setHex(0x9a5b3d);
                 std.emissiveIntensity = entry.isHi3d ? 0.16 : 0.22;
               }
             } else if (entry.isHi3d || hasHwGuide || hasPanelGuide) {
-              // Already-assembled Hi3D oak wood part: solid & photorealistic
+              // Already-assembled solid part
               std.opacity = baseOp;
               std.transparent = baseOp < 0.99;
               std.depthWrite = true;
+              if (std.color && baseColor) {
+                std.color.copy(baseColor);
+              }
               if (std.emissive) {
                 std.emissive.setHex(0x000000);
                 std.emissiveIntensity = 0;
@@ -625,10 +644,18 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
               std.opacity = Math.min(baseOp, 0.52);
               std.transparent = true;
               std.depthWrite = false;
+              if (std.color && baseColor) {
+                std.color.copy(baseColor);
+              }
               if (std.emissive) {
                 std.emissive.setHex(0x000000);
                 std.emissiveIntensity = 0;
               }
+            }
+
+            // Three.js WebGL requires needsUpdate=true whenever transparent flips false <-> true!
+            if (std.transparent !== prevTransparent) {
+              std.needsUpdate = true;
             }
           }
         }

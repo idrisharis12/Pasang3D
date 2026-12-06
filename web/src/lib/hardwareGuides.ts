@@ -13,7 +13,9 @@ export type HardwareKind =
   | "shelf-pin"
   | "lack-double-screw"
   | "lack-square-leg"
-  | "lack-corner-brace";
+  | "lack-corner-brace"
+  | "fridge-retaining-pin"
+  | "fridge-dovetail-clip";
 
 interface PinPlacement {
   holePos: THREE.Vector3;
@@ -443,6 +445,38 @@ function buildRealisticFastenerMesh(kind: HardwareKind): THREE.Group {
     screwSide.rotation.x = Math.PI / 2;
     screwSide.position.set(0, -0.14, -0.03);
     g.add(screwSide);
+  } else if (kind === "fridge-retaining-pin") {
+    // Brass/gold vertical retaining pin for Panasonic NR-BL307 right bracket
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xeab308,
+      metalness: 0.72,
+      roughness: 0.25,
+    });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.26, 18), brassMat);
+    shaft.position.y = -0.13;
+    g.add(shaft);
+
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.045, 20), brassMat);
+    cap.position.y = -0.27;
+    g.add(cap);
+
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.012, 0.014), darkSlotMat);
+    slot.position.y = -0.292;
+    g.add(slot);
+  } else if (kind === "fridge-dovetail-clip") {
+    // Printable orange Right Locking Bracket (45° dovetail retainer clip)
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.18), warmAccentMat);
+    body.position.set(0, -0.13, 0);
+    g.add(body);
+
+    const dovetailRib = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.22, 0.1), warmAccentMat);
+    dovetailRib.position.set(0, -0.12, -0.1);
+    dovetailRib.rotation.y = Math.PI / 6;
+    g.add(dovetailRib);
+
+    const traySeat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.16), warmAccentMat);
+    traySeat.position.set(0, -0.22, 0.08);
+    g.add(traySeat);
   }
 
   g.traverse((obj) => {
@@ -593,12 +627,18 @@ export function buildPanelGuideForStep(
   partId: string,
   overallBox: THREE.Box3
 ): PanelGuideSpec | null {
-  if (sessionId !== "ikea-billy-bookcase" && sessionId !== "ikea-lack-cam-bracket") return null;
+  if (
+    sessionId !== "ikea-billy-bookcase" &&
+    sessionId !== "ikea-lack-cam-bracket" &&
+    sessionId !== "panasonic-fridge-shelf-clip"
+  ) {
+    return null;
+  }
 
   const min = overallBox.min;
   const max = overallBox.max;
   const w = Math.max(0.6, max.x - min.x);
-  const h = Math.max(1.2, max.y - min.y);
+  const h = Math.max(0.6, max.y - min.y);
   const d = Math.max(0.25, max.z - min.z);
   const cx = (min.x + max.x) * 0.5;
   const cy = (min.y + max.y) * 0.5;
@@ -606,6 +646,64 @@ export function buildPanelGuideForStep(
 
   const arrowGroup = new THREE.Group();
   const arrowOffsets: Array<{ arrow: THREE.Group; basePos: THREE.Vector3; insertDir: THREE.Vector3 }> = [];
+
+  const addSlideArrow = (targetPos: THREE.Vector3, insertDir: THREE.Vector3, dist: number) => {
+    const dir = insertDir.clone().normalize();
+    arrowGroup.add(buildGuideTrack(targetPos, dir, dist));
+    const arrow = buildBoldInsertionArrow(0.36, 0x16a34a);
+    orientAlongDir(arrow, dir);
+    const basePos = targetPos.clone().addScaledVector(dir, -dist);
+    arrow.position.copy(basePos);
+    arrowGroup.add(arrow);
+    arrowOffsets.push({ arrow, basePos, insertDir: dir });
+  };
+
+  if (sessionId === "panasonic-fridge-shelf-clip") {
+    if (partId === "acrylic-bottle-tray") {
+      // Step 1: Lift clear acrylic bottle tray straight UP (+Y) out of door liner slots!
+      const insertDir = new THREE.Vector3(0, 1, 0);
+      const slideDist = 0.44;
+      addSlideArrow(new THREE.Vector3(cx - w * 0.28, max.y + 0.35, cz + d * 0.15), insertDir, slideDist);
+      addSlideArrow(new THREE.Vector3(cx + w * 0.28, max.y + 0.35, cz + d * 0.15), insertDir, slideDist);
+      return {
+        activeRoles: [],
+        insertDir,
+        slideDist,
+        arrowGroup,
+        arrowOffsets,
+        focusCenter: new THREE.Vector3(cx, cy, cz),
+        recommendedCameraPos: new THREE.Vector3(cx + 1.9, cy + 1.35, max.z + 2.85),
+        simpleHint: {
+          en: "Lift clear bottle tray straight UP 15mm to unhook ↑",
+          ms: "Angkat rak botol akrilik lurus KE ATAS 15mm ↑",
+          zh: "将透明瓶架垂直向上抬起 15mm 脱离卡槽 ↑",
+        },
+      };
+    }
+
+    if (partId === "door-liner-rail") {
+      // Step 4: Lower bottle tray straight DOWN (-Y) onto both clips until it clicks!
+      const insertDir = new THREE.Vector3(0, -1, 0);
+      const slideDist = 0.42;
+      addSlideArrow(new THREE.Vector3(cx - w * 0.28, cy + h * 0.1, cz + d * 0.15), insertDir, slideDist);
+      addSlideArrow(new THREE.Vector3(cx + w * 0.28, cy + h * 0.1, cz + d * 0.15), insertDir, slideDist);
+      return {
+        activeRoles: [],
+        insertDir,
+        slideDist,
+        arrowGroup,
+        arrowOffsets,
+        focusCenter: new THREE.Vector3(cx, cy, cz),
+        recommendedCameraPos: new THREE.Vector3(cx + 2.1, cy + 1.25, max.z + 2.95),
+        simpleHint: {
+          en: "Lower bottle tray straight DOWN onto both clips until click ↓",
+          ms: "Turunkan rak botol lurus KE BAWAH hingga berbunyi klik ↓",
+          zh: "将瓶架垂直下压至两侧卡扣发出清脆卡合声 ↓",
+        },
+      };
+    }
+    return null;
+  }
 
   if (sessionId === "ikea-lack-cam-bracket" && partId === "top-shelf-panel") {
     // Step 4: Finished IKEA LACK Table standing upright & level on all 4 legs!
@@ -626,19 +724,6 @@ export function buildPanelGuideForStep(
   }
 
   if (sessionId !== "ikea-billy-bookcase") return null;
-
-  const addSlideArrow = (targetPos: THREE.Vector3, insertDir: THREE.Vector3, dist: number) => {
-    const dir = insertDir.clone().normalize();
-    // Dotted guide track into the slot (no black drilled-hole dot on panel slides!)
-    arrowGroup.add(buildGuideTrack(targetPos, dir, dist));
-    // Bold emerald pushing arrow
-    const arrow = buildBoldInsertionArrow(0.36, 0x16a34a);
-    orientAlongDir(arrow, dir);
-    const basePos = targetPos.clone().addScaledVector(dir, -dist);
-    arrow.position.copy(basePos);
-    arrowGroup.add(arrow);
-    arrowOffsets.push({ arrow, basePos, insertDir: dir });
-  };
 
   if (partId === "billy-backboard") {
     // Step 7: Full Folded Backboard Panel sliding straight forward (+Z) into rear groove!
@@ -847,7 +932,10 @@ export function buildHardwareGuideForStep(
 ): HardwareGuideBundle | null {
   const isBilly = sessionId === "ikea-billy-bookcase" && isBillyHardwarePart(partId);
   const isLack = sessionId === "ikea-lack-cam-bracket" && stepNumber <= 3;
-  if (!isBilly && !isLack) {
+  const isFridge =
+    sessionId === "panasonic-fridge-shelf-clip" &&
+    (partId === "retaining-pin" || partId === "right-locking-bracket");
+  if (!isBilly && !isLack && !isFridge) {
     return null;
   }
 
@@ -1134,9 +1222,35 @@ export function buildHardwareGuideForStep(
     };
   } else if (isLack) {
     // Official IKEA LACK Side Table (AA-207276-4) Steps 1–3:
-    const topUnderY = max.y - h * 0.14;
+    const topThickness = h * 0.14;
+    const topUnderY = max.y - topThickness;
     const cornerXs = [min.x + w * 0.12, max.x - w * 0.12];
     const cornerZs = [min.z + d * 0.12, max.z - d * 0.12];
+
+    // On Steps 1 & 2, render the ALREADY-PRESENT Tabletop slab as solid crisp white while
+    // the unattached 4 legs underneath from lack-table.glb render as a soft translucent ghost!
+    if (stepNumber === 1 || stepNumber === 2) {
+      const solidTopMat = new THREE.MeshStandardMaterial({
+        color: 0xf8f6f2,
+        roughness: 0.45,
+        metalness: 0.02,
+      });
+      const solidTop = new THREE.Mesh(
+        new THREE.BoxGeometry(w * 0.99, topThickness, d * 0.99),
+        solidTopMat
+      );
+      solidTop.position.set(cx, max.y - topThickness * 0.5, cz);
+      solidTop.castShadow = true;
+      solidTop.receiveShadow = true;
+      staticExtras.push(solidTop);
+
+      const topEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(w * 0.992, topThickness + 0.002, d * 0.992)),
+        new THREE.LineBasicMaterial({ color: 0xcbd5e1 })
+      );
+      topEdges.position.copy(solidTop.position);
+      staticExtras.push(topEdges);
+    }
 
     if (stepNumber === 1) {
       // Step 1: Screw 4× double-ended hanger bolts (115980) straight UP into the 4 underside tabletop corners!
@@ -1196,6 +1310,44 @@ export function buildHardwareGuideForStep(
         en: "Fit printable Corner L-Brace into the inner leg corner ↑",
         ms: "Pasang Kurungan L cetak 3D pada sudut dalam kaki meja ↑",
         zh: "将可 3D 打印加强 L 形角码装入桌腿内角 ↑",
+      };
+    }
+  } else if (isFridge) {
+    const rightX = max.x - w * 0.1;
+    const midY = cy + h * 0.05;
+    const railZ = cz - d * 0.18;
+
+    if (partId === "retaining-pin") {
+      // Step 2: Pull vertical retaining pin upward out of right locking bracket channel!
+      kind = "fridge-retaining-pin";
+      placements = [
+        {
+          holePos: new THREE.Vector3(rightX, midY + h * 0.22, railZ),
+          insertDir: new THREE.Vector3(0, -1, 0),
+          travelDist: 0.42,
+        },
+      ];
+      recommendedCameraPos = new THREE.Vector3(max.x + 1.55, midY + 0.95, max.z + 2.05);
+      simpleHint = {
+        en: "Pull vertical retaining pin straight UP out of right bracket ↑",
+        ms: "Tarik pin penahan menegak KE ATAS keluar dari klip kanan ↑",
+        zh: "将垂直固定销向上拔出破裂的右侧支架孔道 ↑",
+      };
+    } else {
+      // Step 3: Slide printable orange Right Locking Bracket into the right dovetail rail!
+      kind = "fridge-dovetail-clip";
+      placements = [
+        {
+          holePos: new THREE.Vector3(rightX, midY, railZ),
+          insertDir: new THREE.Vector3(-1, 0, 0),
+          travelDist: 0.46,
+        },
+      ];
+      recommendedCameraPos = new THREE.Vector3(max.x + 1.75, midY + 0.65, max.z + 2.15);
+      simpleHint = {
+        en: "Slide printable Right Locking Bracket into right dovetail rail ←",
+        ms: "Luncurkan Kurungan Kunci Kanan cetak 3D ke rel dovetail kanan ←",
+        zh: "将 3D 打印右侧锁扣支架滑入右侧燕尾导轨 ←",
       };
     }
   }
