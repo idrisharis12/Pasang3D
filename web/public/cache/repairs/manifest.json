@@ -20,7 +20,7 @@
         "e-clip"
       ],
       "cachedMode": true,
-      "splitGlbUrl": "",
+      "splitGlbUrl": "cache/repairs/panasonic-fridge-shelf-clip/panasonic-hi3d-v3.glb",
       "summary": {
         "en": "Snapped right-side retainer lug causes the bottle tray to tilt and fall whenever the fridge door opens.",
         "ms": "Klip penahan sebelah kanan patah menyebabkan rak botol senget dan jatuh bila pintu peti sejuk dibuka.",
@@ -40,7 +40,10 @@
             -0.9
           ],
           "jointType": "dovetail",
-          "color": "#64748b"
+          "color": "#64748b",
+          "partCode": "NR-RAIL",
+          "quantity": "1x",
+          "introducedAtStep": 1
         },
         {
           "partId": "acrylic-bottle-tray",
@@ -55,7 +58,10 @@
             0.35
           ],
           "jointType": "dovetail",
-          "color": "#38bdf8"
+          "color": "#38bdf8",
+          "partCode": "NR-TRAY",
+          "quantity": "1x",
+          "introducedAtStep": 1
         },
         {
           "partId": "left-support-clip",
@@ -70,7 +76,10 @@
             0.2
           ],
           "jointType": "dovetail",
-          "color": "#94a3b8"
+          "color": "#94a3b8",
+          "partCode": "CLIP-L",
+          "quantity": "1x",
+          "introducedAtStep": 1
         },
         {
           "partId": "right-locking-bracket",
@@ -87,7 +96,10 @@
           "jointType": "dovetail",
           "isBrokenTarget": true,
           "stlUrl": "/cache/repairs/panasonic-fridge-shelf-clip/right-locking-bracket.stl",
-          "color": "#f97316"
+          "color": "#f97316",
+          "partCode": "E-CLIP-R",
+          "quantity": "1x",
+          "introducedAtStep": 3
         },
         {
           "partId": "retaining-pin",
@@ -102,7 +114,10 @@
             0.4
           ],
           "jointType": "pin",
-          "color": "#eab308"
+          "color": "#eab308",
+          "partCode": "PIN-V1",
+          "quantity": "1x",
+          "introducedAtStep": 2
         }
       ],
       "steps": [
@@ -111,6 +126,7 @@
           "targetPartId": "acrylic-bottle-tray",
           "actionIcon": "pull",
           "recommendedExplodePct": 0.35,
+          "hardwareCallout": "1× Acrylic Tray → Lift 15mm ↑",
           "instruction": {
             "en": "Lift the clear acrylic bottle tray straight up 15mm to unhook it from the door liner slots.",
             "ms": "Angkat rak botol akrilik lurus ke atas 15mm untuk melepaskannya daripada slot rel pintu.",
@@ -122,6 +138,7 @@
           "targetPartId": "retaining-pin",
           "actionIcon": "unscrew",
           "recommendedExplodePct": 0.68,
+          "hardwareCallout": "1× Retaining Pin (PIN-V1) ↑",
           "instruction": {
             "en": "Pull the vertical retaining pin upward out of the cracked right bracket channel.",
             "ms": "Tarik pin penahan menegak ke atas keluar daripada saluran kurungan kanan yang retak.",
@@ -133,6 +150,7 @@
           "targetPartId": "right-locking-bracket",
           "actionIcon": "print-part",
           "recommendedExplodePct": 1.0,
+          "hardwareCallout": "1× Printable Bracket (E-CLIP-R · .STL)",
           "instruction": {
             "en": "Download & 3D print the replacement Right Locking Bracket in PETG/PLA (20% gyroid infill), then slide it onto the right dovetail rail.",
             "ms": "Muat turun & cetak 3D Kurungan Kunci Kanan gantian (PETG/PLA, 20% infill), kemudian luncurkan ke rel dovetail kanan.",
@@ -149,6 +167,7 @@
           "targetPartId": "door-liner-rail",
           "actionIcon": "snap-in",
           "recommendedExplodePct": 0.0,
+          "hardwareCallout": "Lower Tray → Firm Click ↓",
           "instruction": {
             "en": "Re-insert the retaining pin and lower the acrylic tray onto both clips until you hear a firm click.",
             "ms": "Masukkan semula pin penahan dan turunkan rak akrilik pada kedua-dua klip sehingga berbunyi klik.",
@@ -352,7 +371,7 @@
         "lack-cam"
       ],
       "cachedMode": true,
-      "splitGlbUrl": "cache/hi3d-ikea/lack-table.glb",
+      "splitGlbUrl": "cache/repairs/ikea-lack-cam-bracket/ikea-flatpack-hi3d-v3.glb",
       "summary": {
         "en": "Step-by-step IKEA LACK Side Table (AA-207276-4) assembly with 4× double-ended screws (115980), 4× twist-on square legs, plus a 3D-printable Corner L-Brace for stripped/wobbly leg joints.",
         "ms": "Panduan pemasangan Meja Sisi IKEA LACK (AA-207276-4) langkah demi langkah dengan 4× skru dua hujung (115980), 4× kaki pusing, serta Kurungan L Sudut cetak 3D untuk kaki longgar.",

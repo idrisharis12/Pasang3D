@@ -553,6 +553,14 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           // Step 4: 100% solid finished white IKEA LACK table!
           if (stepNum <= 2) ghostOpacity = 0.16;
           else if (stepNum === 3) ghostOpacity = 0.72;
+        } else if (session.id === "panasonic-fridge-shelf-clip" && entry.isHi3d) {
+          // True step-by-step translucent build for Panasonic NR-BL307 Door Bottle Shelf:
+          // Step 1: semi-solid while lifting bottle tray upward with bold emerald arrows
+          // Steps 2-3: translucent ghost so animated brass pin & orange printable bracket pop clearly
+          // Step 4: 100% solid photorealistic Hi3D v3.0 quality Panasonic shelf seated!
+          if (stepNum === 1) ghostOpacity = 0.78;
+          else if (stepNum === 2) ghostOpacity = 0.24;
+          else if (stepNum === 3) ghostOpacity = 0.35;
         } else if (session.id === "ikea-billy-bookcase" && stepNum === 10) {
           ghostOpacity = 0.14;
         } else if (entry.introducedAtStep !== undefined && entry.introducedAtStep > stepNum && !isActive) {
