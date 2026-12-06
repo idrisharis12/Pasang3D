@@ -10,7 +10,10 @@ export type HardwareKind =
   | "wall-screw"
   | "wall-bracket-arm"
   | "top-lock-screw"
-  | "shelf-pin";
+  | "shelf-pin"
+  | "lack-double-screw"
+  | "lack-square-leg"
+  | "lack-corner-brace";
 
 interface PinPlacement {
   holePos: THREE.Vector3;
@@ -332,6 +335,114 @@ function buildRealisticFastenerMesh(kind: HardwareKind): THREE.Group {
     nub.rotation.x = Math.PI / 2;
     nub.position.set(0, -0.175, 0.028);
     g.add(nub);
+  } else if (kind === "lack-double-screw") {
+    // Official IKEA LACK Double-Ended Screw (115980, AA-207276-4):
+    // pointed wood threads on BOTH ends + solid middle stop collar!
+    const topTip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.036, 14), chromeMat);
+    topTip.position.y = -0.018;
+    g.add(topTip);
+
+    const upperShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.018, 0.13, 14), chromeMat);
+    upperShaft.position.y = -0.1;
+    g.add(upperShaft);
+
+    for (let i = 0; i < 6; i++) {
+      const th = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0038, 8, 16), brushedZincMat);
+      th.rotation.x = Math.PI / 2;
+      th.position.y = -0.045 - i * 0.021;
+      g.add(th);
+    }
+
+    // Center stop flange collar (sits flush against tabletop underside!)
+    const midCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.018, 18), warmAccentMat);
+    midCollar.position.y = -0.175;
+    g.add(midCollar);
+
+    const lowerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.017, 0.13, 14), chromeMat);
+    lowerShaft.position.y = -0.25;
+    g.add(lowerShaft);
+
+    for (let i = 0; i < 6; i++) {
+      const th = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0038, 8, 16), brushedZincMat);
+      th.rotation.x = Math.PI / 2;
+      th.position.y = -0.205 - i * 0.021;
+      g.add(th);
+    }
+
+    const botTip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.036, 14), chromeMat);
+    botTip.rotation.x = Math.PI;
+    botTip.position.y = -0.332;
+    g.add(botTip);
+  } else if (kind === "lack-square-leg") {
+    // Official IKEA LACK Square Leg with clockwise twist ring indicator (AA-207276-4 Step 2!)
+    const legMat = new THREE.MeshStandardMaterial({
+      color: 0xf4f1ea,
+      roughness: 0.42,
+      metalness: 0.03,
+    });
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.62, 0.19), legMat);
+    leg.position.y = -0.31;
+    g.add(leg);
+
+    // Subtle crisp edge outline so white leg stands out cleanly against white studio
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(0.192, 0.622, 0.192)),
+      new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+    );
+    edges.position.y = -0.31;
+    g.add(edges);
+
+    // Green circular twist-clockwise ring around upper leg
+    const twistRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16, 0.014, 10, 28, Math.PI * 1.55),
+      new THREE.MeshStandardMaterial({
+        color: 0x16a34a,
+        emissive: 0x16a34a,
+        emissiveIntensity: 0.3,
+        roughness: 0.3,
+      })
+    );
+    twistRing.rotation.x = Math.PI / 2;
+    twistRing.position.y = -0.18;
+    g.add(twistRing);
+
+    const twistTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.032, 0.075, 14),
+      new THREE.MeshStandardMaterial({
+        color: 0x16a34a,
+        emissive: 0x16a34a,
+        emissiveIntensity: 0.3,
+      })
+    );
+    twistTip.position.set(0.16, -0.18, 0.02);
+    twistTip.rotation.x = Math.PI / 2;
+    g.add(twistTip);
+  } else if (kind === "lack-corner-brace") {
+    // Printable Reinforced Corner L-Brace (120298-style gusseted bracket in warm orange PLA+)
+    const topArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.22), warmAccentMat);
+    topArm.position.set(0, -0.012, -0.09);
+    g.add(topArm);
+
+    const sideArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.024), warmAccentMat);
+    sideArm.position.set(0, -0.11, 0);
+    g.add(sideArm);
+
+    // Triangular strength gusset ribs on both sides
+    const ribA = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.15, 0.15), warmAccentMat);
+    ribA.position.set(-0.06, -0.09, -0.07);
+    g.add(ribA);
+    const ribB = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.15, 0.15), warmAccentMat);
+    ribB.position.set(0.06, -0.09, -0.07);
+    g.add(ribB);
+
+    // Two chrome mounting screws
+    const screwTop = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 14), chromeMat);
+    screwTop.position.set(0, -0.04, -0.13);
+    g.add(screwTop);
+    const screwSide = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 14), chromeMat);
+    screwSide.rotation.x = Math.PI / 2;
+    screwSide.position.set(0, -0.14, -0.03);
+    g.add(screwSide);
   }
 
   g.traverse((obj) => {
@@ -482,7 +593,7 @@ export function buildPanelGuideForStep(
   partId: string,
   overallBox: THREE.Box3
 ): PanelGuideSpec | null {
-  if (sessionId !== "ikea-billy-bookcase") return null;
+  if (sessionId !== "ikea-billy-bookcase" && sessionId !== "ikea-lack-cam-bracket") return null;
 
   const min = overallBox.min;
   const max = overallBox.max;
@@ -495,6 +606,26 @@ export function buildPanelGuideForStep(
 
   const arrowGroup = new THREE.Group();
   const arrowOffsets: Array<{ arrow: THREE.Group; basePos: THREE.Vector3; insertDir: THREE.Vector3 }> = [];
+
+  if (sessionId === "ikea-lack-cam-bracket" && partId === "top-shelf-panel") {
+    // Step 4: Finished IKEA LACK Table standing upright & level on all 4 legs!
+    return {
+      activeRoles: [],
+      insertDir: new THREE.Vector3(0, -1, 0),
+      slideDist: 0.28,
+      arrowGroup,
+      arrowOffsets,
+      focusCenter: new THREE.Vector3(cx, cy, cz),
+      recommendedCameraPos: new THREE.Vector3(cx + 2.4, max.y + 1.35, max.z + 2.5),
+      simpleHint: {
+        en: "Flip upright onto all 4 legs — table is ready! ✓",
+        ms: "Terbalikkan berdiri di atas 4 kaki — meja sudah siap! ✓",
+        zh: "翻转正放于四条桌腿上 — 边桌组装完成！✓",
+      },
+    };
+  }
+
+  if (sessionId !== "ikea-billy-bookcase") return null;
 
   const addSlideArrow = (targetPos: THREE.Vector3, insertDir: THREE.Vector3, dist: number) => {
     const dir = insertDir.clone().normalize();
@@ -699,10 +830,14 @@ function buildWallBackdrop(min: THREE.Vector3, max: THREE.Vector3, zPos: number)
   return wallGroup;
 }
 
+export function isLackManualStep(sessionId: string): boolean {
+  return sessionId === "ikea-lack-cam-bracket";
+}
+
 /**
  * Builds realistic 3D pins + glowing target holes + animated insertion arrows
- * dynamically anchored to the loaded bookcase's exact bounding box (works for BOTH
- * the Hi3D 4K oak split GLB AND the procedural Simple 3D bookcase!).
+ * dynamically anchored to the loaded model's exact bounding box (supports BOTH
+ * IKEA BILLY 14-Step Manual AND IKEA LACK 4-Step Manual!).
  */
 export function buildHardwareGuideForStep(
   sessionId: string,
@@ -710,7 +845,9 @@ export function buildHardwareGuideForStep(
   overallBox: THREE.Box3,
   stepNumber = 1
 ): HardwareGuideBundle | null {
-  if (sessionId !== "ikea-billy-bookcase" || !isBillyHardwarePart(partId)) {
+  const isBilly = sessionId === "ikea-billy-bookcase" && isBillyHardwarePart(partId);
+  const isLack = sessionId === "ikea-lack-cam-bracket" && stepNumber <= 3;
+  if (!isBilly && !isLack) {
     return null;
   }
 
@@ -995,6 +1132,72 @@ export function buildHardwareGuideForStep(
       ms: "Tekan 8 pin ke lubang bercahaya yang sama tinggi (kiri & kanan) →",
       zh: "将 8 颗支撑销按入左右同一高度的发光孔位 →",
     };
+  } else if (isLack) {
+    // Official IKEA LACK Side Table (AA-207276-4) Steps 1–3:
+    const topUnderY = max.y - h * 0.14;
+    const cornerXs = [min.x + w * 0.12, max.x - w * 0.12];
+    const cornerZs = [min.z + d * 0.12, max.z - d * 0.12];
+
+    if (stepNumber === 1) {
+      // Step 1: Screw 4× double-ended hanger bolts (115980) straight UP into the 4 underside tabletop corners!
+      kind = "lack-double-screw";
+      for (const x of cornerXs) {
+        for (const z of cornerZs) {
+          placements.push({
+            holePos: new THREE.Vector3(x, topUnderY, z),
+            insertDir: new THREE.Vector3(0, 1, 0),
+            travelDist: 0.48,
+          });
+        }
+      }
+      recommendedCameraPos = new THREE.Vector3(cx + 2.1, min.y + h * 0.28, max.z + 2.1);
+      simpleHint = {
+        en: "Screw 4 double-ended bolts (115980) into 4 underside corners ↑",
+        ms: "Skru 4 skru dua hujung (115980) ke 4 lubang penjuru bawah ↑",
+        zh: "将 4 颗双头螺杆 (115980) 拧入桌面底面四个角孔 ↑",
+      };
+    } else if (stepNumber === 2) {
+      // Step 2: Place all 4 square legs over the installed 115980 screws & twist clockwise until flush!
+      kind = "lack-square-leg";
+      for (const x of cornerXs) {
+        for (const z of cornerZs) {
+          // Keep the 4 already-installed double-ended screws protruding downward from each corner!
+          const installedScrew = buildRealisticFastenerMesh("lack-double-screw");
+          installedScrew.position.set(x, topUnderY + 0.16, z);
+          staticExtras.push(installedScrew);
+
+          placements.push({
+            holePos: new THREE.Vector3(x, topUnderY - 0.02, z),
+            insertDir: new THREE.Vector3(0, 1, 0),
+            travelDist: 0.42,
+          });
+        }
+      }
+      recommendedCameraPos = new THREE.Vector3(cx + 2.35, cy + 0.25, max.z + 2.45);
+      simpleHint = {
+        en: "Twist all 4 square legs clockwise onto the 4 corner bolts ↑",
+        ms: "Pusing keempat-empat kaki ikut arah jam pada skru penjuru ↑",
+        zh: "将 4 根方形桌腿顺时针旋紧在四角螺杆上 ↑",
+      };
+    } else {
+      // Step 3: Printable Reinforced Corner L-Brace fitting cleanly into the front-right inner corner!
+      kind = "lack-corner-brace";
+      const targetX = max.x - w * 0.16;
+      const targetZ = max.z - d * 0.16;
+      placements = [
+        {
+          holePos: new THREE.Vector3(targetX, topUnderY - 0.01, targetZ),
+          insertDir: new THREE.Vector3(0, 1, 0),
+          travelDist: 0.36,
+        },
+      ];
+      recommendedCameraPos = new THREE.Vector3(max.x + 1.5, min.y + h * 0.38, max.z + 1.65);
+      simpleHint = {
+        en: "Fit printable Corner L-Brace into the inner leg corner ↑",
+        ms: "Pasang Kurungan L cetak 3D pada sudut dalam kaki meja ↑",
+        zh: "将可 3D 打印加强 L 形角码装入桌腿内角 ↑",
+      };
+    }
   }
 
   const root = new THREE.Group();
@@ -1023,10 +1226,16 @@ export function buildHardwareGuideForStep(
     movingGroup.add(pinMesh);
 
     const pushArrow = buildBoldInsertionArrow(0.24, 0x16a34a);
-    // Position arrow cleanly behind the pin/pencil/screw head pushing straight toward the hole
+    // Position arrow cleanly behind the pin/pencil/screw/leg head pushing straight toward the hole
     pushArrow.position.y =
       kind === "wall-pencil"
         ? -0.37
+        : kind === "lack-square-leg"
+        ? -0.66
+        : kind === "lack-double-screw"
+        ? -0.37
+        : kind === "lack-corner-brace"
+        ? -0.26
         : kind === "back-pin"
         ? -0.25
         : kind === "cam-wheel"

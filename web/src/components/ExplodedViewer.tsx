@@ -540,6 +540,13 @@ export const ExplodedViewer: React.FC<ExplodedViewerProps> = ({
           } else if (entry.glbRole === "backboard" && stepNum < 7) {
             ghostOpacity = 0.14;
           }
+        } else if (session.id === "ikea-lack-cam-bracket" && entry.isHi3d) {
+          // True step-by-step translucent build for IKEA LACK Side Table (AA-207276-4):
+          // Steps 1-2: translucent outline so 4 double-ended screws & twisting legs stand out clearly
+          // Step 3: semi-solid so printable Corner L-Brace pops clearly in the inner corner
+          // Step 4: 100% solid finished white IKEA LACK table!
+          if (stepNum <= 2) ghostOpacity = 0.24;
+          else if (stepNum === 3) ghostOpacity = 0.72;
         } else if (session.id === "ikea-billy-bookcase" && stepNum === 10) {
           ghostOpacity = 0.14;
         } else if (entry.introducedAtStep !== undefined && entry.introducedAtStep > stepNum && !isActive) {

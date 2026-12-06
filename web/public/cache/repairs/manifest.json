@@ -334,17 +334,18 @@
     },
     {
       "id": "ikea-lack-cam-bracket",
-      "applianceName": "IKEA Flat-Pack Shelf Corner Joint",
-      "category": "Flat-Pack Furniture",
+      "applianceName": "IKEA LACK Side Table (AA-207276-4)",
+      "category": "Flat-Pack Furniture · 4 Steps",
       "errorCode": "LACK-CAM",
       "keywords": [
         "ikea",
         "lack",
-        "billy",
+        "table",
+        "side table",
         "furniture",
         "chair",
         "shelf",
-        "cam",
+        "115980",
         "screw",
         "dowel",
         "perabot",
@@ -353,70 +354,46 @@
       "cachedMode": true,
       "splitGlbUrl": "cache/hi3d-ikea/lack-table.glb",
       "summary": {
-        "en": "Over-tightened cam lock tears soft particleboard corners; a snap-fit corner L-brace restores full load rigidity.",
-        "ms": "Kunci cam yang terlalu ketat merosakkan papan serpai; kurungan L sudut 3D mengembalikan kekuatan asal.",
-        "zh": "偏心锁拧得过紧撕裂刨花板拐角；卡扣式L形角码可恢复承重刚性。"
+        "en": "Step-by-step IKEA LACK Side Table (AA-207276-4) assembly with 4× double-ended screws (115980), 4× twist-on square legs, plus a 3D-printable Corner L-Brace for stripped/wobbly leg joints.",
+        "ms": "Panduan pemasangan Meja Sisi IKEA LACK (AA-207276-4) langkah demi langkah dengan 4× skru dua hujung (115980), 4× kaki pusing, serta Kurungan L Sudut cetak 3D untuk kaki longgar.",
+        "zh": "宜家 LACK 边桌 (AA-207276-4) 分步 3D 组装指南：4 颗双头螺杆 (115980)、4 条旋入式桌腿，并附可 3D 打印加强 L 形角码修复松动桌角。"
       },
       "parts": [
         {
-          "partId": "top-shelf-panel",
+          "partId": "cam-lock-wheel",
           "label": {
-            "en": "Top Shelf Panel",
-            "ms": "Panel Rak Atas",
-            "zh": "顶部层板"
+            "en": "Double-Ended Screws (115980)",
+            "ms": "Skru Dua Hujung (115980)",
+            "zh": "双头螺杆 (115980)"
           },
           "explodeVector": [
             0,
-            0.9,
+            -0.55,
             0
           ],
-          "jointType": "pin",
-          "color": "#d6b88d"
-        },
-        {
-          "partId": "side-upright-panel",
-          "label": {
-            "en": "Side Upright Panel",
-            "ms": "Panel Tegak Sisi",
-            "zh": "侧立板"
-          },
-          "explodeVector": [
-            -0.85,
-            -0.2,
-            0
-          ],
-          "jointType": "pin",
-          "color": "#c4a373"
+          "jointType": "screw",
+          "color": "#94a3b8",
+          "partCode": "115980",
+          "quantity": "4x",
+          "introducedAtStep": 1
         },
         {
           "partId": "wood-dowel-pins",
           "label": {
-            "en": "Alignment Dowel Pins (x2)",
-            "ms": "Pin Kayu Penjajaran (x2)",
-            "zh": "木定位销（x2）"
+            "en": "Square Table Legs (4x)",
+            "ms": "Kaki Meja Empat Segi (4x)",
+            "zh": "方形桌腿 (4根)"
           },
           "explodeVector": [
-            -0.45,
-            0.45,
-            0.2
-          ],
-          "jointType": "pin",
-          "color": "#a16207"
-        },
-        {
-          "partId": "cam-lock-wheel",
-          "label": {
-            "en": "Metal Cam-Lock Wheel",
-            "ms": "Roda Kunci Cam Logam",
-            "zh": "金属偏心锁轮"
-          },
-          "explodeVector": [
-            0.15,
-            0.2,
-            0.95
+            0,
+            -0.85,
+            0
           ],
           "jointType": "screw",
-          "color": "#94a3b8"
+          "color": "#f1f5f9",
+          "partCode": "LEG-4X",
+          "quantity": "4x",
+          "introducedAtStep": 2
         },
         {
           "partId": "corner-l-brace",
@@ -433,46 +410,65 @@
           "jointType": "dovetail",
           "isBrokenTarget": true,
           "stlUrl": "/cache/repairs/ikea-lack-cam-bracket/corner-l-brace.stl",
-          "color": "#f97316"
+          "color": "#f97316",
+          "partCode": "120298-FIX",
+          "quantity": "4x",
+          "introducedAtStep": 3
+        },
+        {
+          "partId": "top-shelf-panel",
+          "label": {
+            "en": "IKEA LACK Tabletop (Upright)",
+            "ms": "Permukaan Meja IKEA LACK",
+            "zh": "宜家 LACK 桌面（翻转正放）"
+          },
+          "explodeVector": [
+            0,
+            0.45,
+            0
+          ],
+          "jointType": "pin",
+          "color": "#f8fafc",
+          "partCode": "LACK-TOP",
+          "quantity": "1x",
+          "introducedAtStep": 4
         }
       ],
       "steps": [
         {
           "stepNumber": 1,
           "targetPartId": "cam-lock-wheel",
-          "actionIcon": "align",
-          "recommendedExplodePct": 0.4,
+          "actionIcon": "unscrew",
+          "recommendedExplodePct": 0.45,
+          "hardwareCallout": "4× Double-Ended Screw 115980",
           "instruction": {
-            "en": "Rotate the metal cam-lock wheel until its stamped arrow points directly toward the outer panel edge.",
-            "ms": "Pusing roda kunci cam logam sehingga anak panahnya menghala tepat ke tepi panel luar.",
-            "zh": "旋转金属偏心锁轮，使其箭头正对板材外边缘。"
-          },
-          "warningBadge": {
-            "en": "Orientation Alert: If the cam arrow faces inward, the bolt head will never seat and will strip the wood!",
-            "ms": "Amaran Arah: Jika anak panah menghala ke dalam, kepala bolt tidak akan masuk dan kayu akan rosak!",
-            "zh": "方向警示：若箭头朝内，螺杆无法卡入且会损坏板材！"
+            "en": "Lay the LACK tabletop face-down on a soft rug. Hand-screw 4× double-ended screws (115980) straight into the 4 underside corner holes until the center ridge sits flush.",
+            "ms": "Letakkan permukaan meja LACK terbalik di atas alas lembut. Skru 4× skru dua hujung (115980) lurus ke dalam 4 lubang penjuru bawah sehingga garisan tengah rapat.",
+            "zh": "将 LACK 桌面正面朝下平放于软垫上，用手将 4 颗双头螺杆 (115980) 垂直拧入底面四个角落预钻孔，直至中间凸环贴平。"
           }
         },
         {
           "stepNumber": 2,
           "targetPartId": "wood-dowel-pins",
           "actionIcon": "align",
-          "recommendedExplodePct": 0.72,
+          "recommendedExplodePct": 0.65,
+          "hardwareCallout": "4× Square Legs → Twist Clockwise",
           "instruction": {
-            "en": "Seat both wooden alignment dowels halfway into the side upright panel before lowering the top panel.",
-            "ms": "Masukkan kedua-dua pin kayu separuh ke dalam panel sisi sebelum menurunkan panel atas.",
-            "zh": "先将两根木销装入侧板一半深度，再对齐盖上顶板。"
+            "en": "Align each square table leg over a double-ended screw (115980) and twist clockwise until all 4 legs sit completely flush against the tabletop corners.",
+            "ms": "Jajarkan setiap kaki meja di atas skru dua hujung (115980) dan pusing ikut arah jam sehingga keempat-empat kaki duduk rapat pada penjuru meja.",
+            "zh": "将每根方形桌腿对准双头螺杆 (115980)，顺时针旋转拧紧，直至四根桌腿全部完全贴合桌面角落。"
           }
         },
         {
           "stepNumber": 3,
           "targetPartId": "corner-l-brace",
           "actionIcon": "print-part",
-          "recommendedExplodePct": 1.0,
+          "recommendedExplodePct": 0.85,
+          "hardwareCallout": "Optional Printable Corner L-Brace (.STL)",
           "instruction": {
-            "en": "Download & 3D print the Reinforced Corner L-Brace to bridge the stripped particleboard corner cleanly.",
-            "ms": "Muat turun & cetak 3D Kurungan L Sudut untuk menyokong semula sudut papan serpai yang haus.",
-            "zh": "下载并3D打印加强型L形角码，稳固修复滑丝的板角。"
+            "en": "Wobbly or stripped leg corner? Download & 3D print the Reinforced Corner L-Brace to lock the inner leg-to-tabletop corner rock-solid.",
+            "ms": "Kaki meja longgar atau lubang haus? Muat turun & cetak 3D Kurungan L Sudut untuk mengukuhkan semula sudut kaki meja.",
+            "zh": "桌腿松动或滑丝？下载并 3D 打印加强型 L 形角码，牢固锁紧桌腿与桌面内角。"
           }
         },
         {
@@ -480,10 +476,11 @@
           "targetPartId": "top-shelf-panel",
           "actionIcon": "snap-in",
           "recommendedExplodePct": 0.0,
+          "hardwareCallout": "Flip Upright → All 4 Legs Ready",
           "instruction": {
-            "en": "Press panels flush, turn cam wheel 180° clockwise to lock, and fasten the L-brace into the inner corner.",
-            "ms": "Rapatkan panel, pusing kunci cam 180° ikut arah jam, dan pasang kurungan L di sudut dalam.",
-            "zh": "压平两块板材，顺时针旋转偏心锁180°锁紧，并在内角固定L形角码。"
+            "en": "Flip the IKEA LACK table upright onto all 4 legs and check that it sits level on the floor. Assembly complete!",
+            "ms": "Terbalikkan meja IKEA LACK berdiri di atas keempat-empat kaki dan pastikan stabil. Pemasangan selesai!",
+            "zh": "将宜家 LACK 边桌翻转正放，确认四腿平稳着地。组装完成！"
           }
         }
       ],
