@@ -2,18 +2,22 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Camera,
+  CheckCircle2,
   Flashlight,
   ImagePlus,
+  Loader2,
   RotateCcw,
   ScanLine,
   Search,
   Send,
   Sparkles,
+  SwitchCamera,
   Wrench,
   X,
 } from "lucide-react";
 import type { LanguageCode, RepairSession } from "../types/repair";
 import { UI_COPY, type StudioIntent } from "../lib/i18n";
+import { scanProductTitleFromDataUrl, scanProductTitleFromVideo } from "../lib/titleOcr";
 
 interface RepairScannerProps {
   sessions: RepairSession[];
@@ -49,13 +53,18 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
   const [imageName, setImageName] = useState("");
   const [imageBase64, setImageBase64] = useState<string | undefined>(undefined);
 
-  // TnG-style live viewfinder state
+  // TnG-style live viewfinder + real-time product title OCR state
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [torchOn, setTorchOn] = useState(false);
+  const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const [isScanningTitle, setIsScanningTitle] = useState(false);
+  const [scannedTitle, setScannedTitle] = useState<string | null>(null);
+  const [matchedFromScan, setMatchedFromScan] = useState<RepairSession | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const ocrBusyRef = useRef(false);
 
   const copy = UI_COPY[language];
 
@@ -68,32 +77,39 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
     setTorchOn(false);
   };
 
-  // Start live camera automatically when on the Scan tab
-  const startCamera = () => {
+  // Start live camera automatically (falls back cleanly if preferred facingMode isn't available)
+  const startCamera = (preferredFacing: "environment" | "user" = facingMode) => {
+    stopCameraStream();
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError(copy.cameraUnavailableFallback);
       return;
     }
+    const attachStream = (stream: MediaStream) => {
+      streamRef.current = stream;
+      setCameraActive(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play().catch(() => {});
+      }
+    };
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "environment" }, audio: false })
-      .then((stream) => {
-        streamRef.current = stream;
-        setCameraActive(true);
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      })
-      .catch(() => {
-        setCameraActive(false);
-        setCameraError(copy.cameraUnavailableFallback);
-      });
+      .getUserMedia({ video: { facingMode: { ideal: preferredFacing } }, audio: false })
+      .then(attachStream)
+      .catch(() =>
+        navigator.mediaDevices
+          .getUserMedia({ video: true, audio: false })
+          .then(attachStream)
+          .catch(() => {
+            setCameraActive(false);
+            setCameraError(copy.cameraUnavailableFallback);
+          })
+      );
   };
 
   useEffect(() => {
     if (!imageBase64) {
-      startCamera();
+      startCamera(facingMode);
     } else {
       stopCameraStream();
     }
@@ -101,7 +117,50 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
       stopCameraStream();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [imageBase64]);
+  }, [imageBase64, facingMode]);
+
+  // Real-time camera product title OCR (reads printed titles like BILLY, LACK, PANASONIC, KHIND)
+  useEffect(() => {
+    if (!cameraActive || imageBase64) return;
+    let cancelled = false;
+
+    const runLiveScan = async () => {
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || ocrBusyRef.current) return;
+      ocrBusyRef.current = true;
+      setIsScanningTitle(true);
+      try {
+        const res = await scanProductTitleFromVideo(video, sessions);
+        if (cancelled) return;
+        if (res.matchedSession) {
+          setScannedTitle(res.detectedTitle ?? res.matchedSession.applianceName);
+          setMatchedFromScan(res.matchedSession);
+          setQuery((prev) => prev || res.detectedTitle || res.matchedSession!.applianceName);
+        } else if (res.detectedTitle && !matchedFromScan) {
+          setScannedTitle(res.detectedTitle);
+        }
+      } catch {
+        // Ignore transient OCR frame errors
+      } finally {
+        ocrBusyRef.current = false;
+        if (!cancelled) setIsScanningTitle(false);
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void runLiveScan();
+    }, 2200);
+    // Run first scan shortly after camera stabilizes
+    const initialTimer = window.setTimeout(() => {
+      void runLiveScan();
+    }, 1100);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.clearTimeout(initialTimer);
+    };
+  }, [cameraActive, imageBase64, sessions, matchedFromScan]);
 
   const handleToggleTorch = async () => {
     const next = !torchOn;
@@ -115,6 +174,26 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
       } catch {
         // Desktop webcams don't expose hardware torch; visual studio fill light still toggles
       }
+    }
+  };
+
+  const runPhotoTitleOcr = async (dataUrl: string) => {
+    if (!dataUrl.startsWith("data:image/")) return;
+    setIsScanningTitle(true);
+    try {
+      const res = await scanProductTitleFromDataUrl(dataUrl, sessions);
+      if (res.matchedSession) {
+        setScannedTitle(res.detectedTitle ?? res.matchedSession.applianceName);
+        setMatchedFromScan(res.matchedSession);
+        setQuery(res.detectedTitle ?? res.matchedSession.applianceName);
+      } else if (res.detectedTitle) {
+        setScannedTitle(res.detectedTitle);
+        setQuery((prev) => prev || res.detectedTitle || "");
+      }
+    } catch {
+      // Non-fatal: user can still submit manually
+    } finally {
+      setIsScanningTitle(false);
     }
   };
 
@@ -136,17 +215,21 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
     setImageName(snapName);
     setImageBase64(dataUrl);
     stopCameraStream();
+    void runPhotoTitleOcr(dataUrl);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setImageName(file.name);
+    setScannedTitle(null);
+    setMatchedFromScan(null);
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setImageBase64(reader.result);
         stopCameraStream();
+        void runPhotoTitleOcr(reader.result);
       }
     };
     reader.readAsDataURL(file);
@@ -155,12 +238,24 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
   const handleClearImage = () => {
     setImageName("");
     setImageBase64(undefined);
+    setScannedTitle(null);
+    setMatchedFromScan(null);
   };
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     stopCameraStream();
-    await onAnalyze({ query, errorCode, imageName, imageBase64, intent });
+    if (matchedFromScan && !errorCode.trim()) {
+      onSelectSession(matchedFromScan);
+      return;
+    }
+    await onAnalyze({
+      query: query.trim() || scannedTitle || "",
+      errorCode,
+      imageName,
+      imageBase64,
+      intent,
+    });
   };
 
   const isAssemblySession = (s: RepairSession) =>
@@ -235,10 +330,28 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
           {/* Subtle Vignette Scrim over Camera */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/35 to-black/85" />
 
-          {/* Top Prompt Label */}
-          <p className="relative z-10 text-center text-xs font-semibold tracking-wide text-white/95">
-            {imageBase64 ? imageName : "Scan Manual or Broken Part"}
-          </p>
+          {/* Top Prompt Label + Live Title OCR Status */}
+          <div className="relative z-10 flex flex-col items-center gap-1.5 text-center">
+            <p className="text-xs font-semibold tracking-wide text-white/95">
+              {imageBase64
+                ? imageName
+                : language === "ms"
+                  ? "Halakan kamera pada tajuk produk (cth. BILLY, LACK)"
+                  : language === "zh"
+                    ? "将镜头对准产品标题（如 BILLY、LACK、KHIND）"
+                    : "Point camera at product title (e.g. BILLY, LACK, KHIND)"}
+            </p>
+            {isScanningTitle && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-bold text-[#B6E2C0] backdrop-blur">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                {language === "ms"
+                  ? "Membaca tajuk produk..."
+                  : language === "zh"
+                    ? "正在识别产品标题..."
+                    : "Reading product title..."}
+              </span>
+            )}
+          </div>
 
           {/* Center Square Reticle with 4 TnG Corner Brackets */}
           <div className="relative z-10 my-4 flex h-[216px] w-[216px] items-center justify-center">
@@ -284,7 +397,7 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
                     {cameraError && (
                       <button
                         type="button"
-                        onClick={startCamera}
+                        onClick={() => startCamera()}
                         className="mt-2 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold text-white hover:bg-white/25"
                       >
                         Retry Camera
@@ -296,7 +409,40 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
             )}
           </div>
 
-          {/* Bottom Controls (Torch + Snap + Full-Width "Scan From Gallery" / Immediate Submit Pill) */}
+          {/* Live Detected Product Title Banner (1-Tap Launch Straight Into 3D Guide!) */}
+          {(matchedFromScan || scannedTitle) && (
+            <div className="relative z-10 mb-2 flex w-full items-center justify-between gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-950/85 px-3.5 py-2.5 text-left shadow-lg backdrop-blur">
+              <div className="flex min-w-0 items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                    {language === "ms"
+                      ? "Tajuk Dikesan"
+                      : language === "zh"
+                        ? "已识别标题"
+                        : "Title Scanned"}
+                  </div>
+                  <div className="truncate text-xs font-extrabold text-white">
+                    {matchedFromScan ? matchedFromScan.applianceName : scannedTitle}
+                  </div>
+                </div>
+              </div>
+              {matchedFromScan && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopCameraStream();
+                    onSelectSession(matchedFromScan);
+                  }}
+                  className="shrink-0 rounded-full bg-emerald-500 px-3 py-1.5 text-[11px] font-extrabold text-ink transition hover:bg-emerald-400"
+                >
+                  {language === "ms" ? "Buka 3D →" : language === "zh" ? "打开 3D →" : "Open 3D →"}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Bottom Controls (Torch + Snap + Switch Camera + Full-Width "Scan From Gallery" / Submit) */}
           <div className="relative z-10 flex w-full flex-col items-center gap-3.5">
             {!imageBase64 && (
               <div className="flex items-center gap-4">
@@ -321,6 +467,15 @@ export const RepairScanner: React.FC<RepairScannerProps> = ({
                   className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-white/80 bg-sage text-white shadow-xl transition hover:scale-105 hover:bg-sage-dark"
                 >
                   <Camera className="h-6 w-6" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFacingMode((f) => (f === "environment" ? "user" : "environment"))}
+                  aria-label="Switch camera"
+                  title="Switch camera"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
+                >
+                  <SwitchCamera className="h-5 w-5" />
                 </button>
               </div>
             )}
